@@ -38,9 +38,14 @@ SLOTS_TOKENS = 512
 #:   154.9, 256 173.5 / 159.3, 384 195.0 / 176.8.
 #: - DSV4.1 Flash (uniform routing): 512 tokens 168.5 / 184.4, 768 173.8 /
 #:   189.5, 896 195.6 / 193.5, 1024 203.4 / 195.2.
+#: - Kimi-K3 (SiTUv2, uniform routing; EP4 simulating EP8 / EP16, per-rank
+#:   bound in tokens; us/layer with the bench's glue): 512 138.8 / 165.8,
+#:   640 216.8 / 252.3, 768 150.0 / 171.4 and 230.7 / 256.0, 896 274.1 / 273.6,
+#:   1024 187.1 / 178.1 and 314.6 / 281.8.
 SLOTS_TOKENS_PLACED = {
     (7168, 2048): 192,  # DeepSeek-R1
     (5120, 2304): 768,  # DSV4.1 Flash
+    (3584, 3072): 768,  # Kimi-K3
     None: 256,
 }
 COMPACT_MAX_TOKENS = 8192
