@@ -207,6 +207,7 @@ class MegaKernel:
         w1_scale,
         w2_scale,
         recv_token_bound=None,
+        situ=(1.0, 1.0),
     ):
         import flydsl.compiler as flyc
         import flydsl.expr as fx
@@ -219,7 +220,10 @@ class MegaKernel:
 
         comp = self.config.recipe.compute
         swiglu = comp.activation == ActivationType.Swiglu
-        stage1_act = 2 if swiglu else 1
+        # Stage-1 epilogue code: 1 silu, 2 swiglu, 3 SiTUv2 (the builder's).
+        stage1_act = (
+            3 if comp.activation == ActivationType.Situv2 else (2 if swiglu else 1)
+        )
         sl = (
             float(comp.swiglu_limit)
             if comp.swiglu_limit
@@ -280,6 +284,8 @@ class MegaKernel:
             rows,
             route,
             sl,
+            float(situ[0]),
+            float(situ[1]),
             fx.Stream(torch.cuda.current_stream()),
         )
         if id(launch) not in self._lined_up:

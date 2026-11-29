@@ -775,6 +775,7 @@ def gemm_queue(kc, n_mt):
     arg_w2_scale, bc, bid = kc.arg_w2_scale, kc.bc, kc.bid
     loc1, loc2 = kc.loc1, kc.loc2
     f32_swiglu_limit, g1_task, g2_task = kc.f32_swiglu_limit, kc.g1_task, kc.g2_task
+    f32_situ_beta, f32_situ_linear_beta = kc.f32_situ_beta, kc.f32_situ_linear_beta
     gen, i32_rows, is_t0, lane = kc.gen, kc.i32_rows, kc.is_t0, kc.lane
     lds_end, lds_rows, meta1_holder = kc.lds_end, kc.lds_rows, kc.meta1_holder
     # STREAM packs each expert's last m-tile rows into its plan end.
@@ -1206,8 +1207,8 @@ def gemm_queue(kc, n_mt):
                 rows_cap,
                 n1,
                 f32_swiglu_limit,
-                fx.Float32(1.0),
-                fx.Float32(1.0),
+                f32_situ_beta,
+                f32_situ_linear_beta,
                 mt_idx,
                 n,
             )

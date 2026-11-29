@@ -190,7 +190,11 @@ def _mega_reason(config, t) -> str | None:
     if recipe.combine is not CombineKind.FUSED_SCATTER:
         return "needs the fused-scatter combine"
     comp = recipe.compute
-    if comp.activation not in (ActivationType.Silu, ActivationType.Swiglu):
+    if comp.activation not in (
+        ActivationType.Silu,
+        ActivationType.Swiglu,
+        ActivationType.Situv2,
+    ):
         return f"activation {comp.activation} not supported"
     if (
         comp.quant_type != QuantType.per_1x32
@@ -199,7 +203,7 @@ def _mega_reason(config, t) -> str | None:
     ):
         return "needs per_1x32 quant and no padding"
     H, I = config.hidden_dim, geo.inter_dim
-    if H % (32 * WAVE) or (2 * I) % t["tile_n"] or H % t["tile_n2"]:
+    if H % 512 or (2 * I) % t["tile_n"] or H % t["tile_n2"]:
         return f"hidden {H} / inter {I} do not tile"
     if config.world_size > WAVE or geo.experts % config.world_size:
         return "experts must split evenly over at most 32 ranks"

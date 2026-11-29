@@ -63,11 +63,32 @@ def produce(kc, n_mine, n_routes):
     """1a.-1c.; returns the routes this wave sent."""
     DEST_STRIDE, E, EPR, EPR_CH, G = kc.DEST_STRIDE, kc.E, kc.EPR, kc.EPR_CH, kc.G
     GATE_S, H, K, MAXR, NG, PAYLOAD = kc.GATE_S, kc.H, kc.K, kc.MAXR, kc.NG, kc.PAYLOAD
+    NGL = kc.NGL
     ROW, SEGS_PAD, SEG_CNT_W, SREP_W = kc.ROW, kc.SEGS_PAD, kc.SEG_CNT_W, kc.SREP_W
     TM, T_CHUNK, T_MAX, addr_ctl = kc.TM, kc.T_CHUNK, kc.T_MAX, kc.addr_ctl
     addr_route, alive, ar, bc, bid = kc.addr_route, kc.alive, kc.ar, kc.bc, kc.bid
     i32_rows, is_t0, l_m, l_rc, l_sb = kc.i32_rows, kc.is_t0, kc.l_m, kc.l_rc, kc.l_sb
     lane, lead_plan_lds = kc.lane, kc.lead_plan_lds
+
+    # A lane quantizes NG 32-column groups; with hidden % 1024 the last slab
+    # holds NGL < WAVE groups. Its idle lanes reread a group of the previous
+    # slab (in the row, never past it) and store nothing.
+    PART = NGL < WAVE
+
+    def _grp(jj):
+        g = lane + fx.Int32(jj * WAVE)
+        if const_expr(PART and jj == NG - 1):
+            g = fx.Int32((lane < fx.Int32(NGL)).select(g, g - fx.Int32(WAVE)))
+        return g
+
+    def _pmask(jj):
+        if const_expr(PART and jj == NG - 1):
+            return {"mask": lane < fx.Int32(NGL)}
+        return {}
+
+    def _slanes(jj):
+        return NGL // 4 if (PART and jj == NG - 1) else 8
+
     lead_plan_replicas, npes, off_ctl = kc.lead_plan_replicas, kc.npes, kc.off_ctl
     off_disp, off_rowmap, open_gates = kc.off_disp, kc.off_rowmap, kc.open_gates
     par, peer_va, rank, rsrc_actl = kc.par, kc.peer_va, kc.rank, kc.rsrc_actl
@@ -429,9 +450,7 @@ def produce(kc, n_mine, n_routes):
             n_mine = n_mine + fx.Int32(K)
             raws = []
             for jj in range_constexpr(NG):
-                in_dw = t * fx.Int32(H // 2) + (lane + fx.Int32(jj * WAVE)) * fx.Int32(
-                    16
-                )
+                in_dw = t * fx.Int32(H // 2) + _grp(jj) * fx.Int32(16)
                 for c in range_constexpr(4):
                     raws.append(
                         buffer_load(
@@ -492,6 +511,7 @@ def produce(kc, n_mine, n_routes):
                         rsrc_wire,
                         t * fx.Int32(ROW // 4)
                         + (lane + fx.Int32(jj * WAVE)) * fx.Int32(4),
+                        **_pmask(jj),
                         cache_modifier=SCOPE_DEV,
                     )
                 for jj in range_constexpr(NG):
@@ -499,7 +519,7 @@ def produce(kc, n_mine, n_routes):
                         sc_dw[jj],
                         rsrc_wire,
                         t * fx.Int32(ROW // 4) + fx.Int32(PAYLOAD // 4 + jj * 8) + lane,
-                        mask=lane < fx.Int32(8),
+                        mask=lane < fx.Int32(_slanes(jj)),
                         cache_modifier=SCOPE_DEV,
                     )
             else:
@@ -535,6 +555,7 @@ def produce(kc, n_mine, n_routes):
                                 packed_v[jj],
                                 rsrc_row,
                                 (lane + fx.Int32(jj * WAVE)) * fx.Int32(4),
+                                **_pmask(jj),
                                 cache_modifier=SCOPE_SYS,
                             )
                         for jj in range_constexpr(NG):
@@ -542,7 +563,7 @@ def produce(kc, n_mine, n_routes):
                                 sc_dw[jj],
                                 rsrc_row,
                                 fx.Int32(PAYLOAD // 4 + jj * 8) + lane,
-                                mask=lane < fx.Int32(8),
+                                mask=lane < fx.Int32(_slanes(jj)),
                                 cache_modifier=SCOPE_SYS,
                             )
                         rsrc_rm = create_buffer_resource_from_addr(

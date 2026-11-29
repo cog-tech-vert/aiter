@@ -275,6 +275,23 @@ class MegaMoEGfx1250:
             )
         return _cco_alloc_bytes(max(sizes), granularity)
 
+    def _situ_floats(self):
+        """SiTUv2's (beta, linear_beta) as floats for the megakernel, read once
+        (a device tensor read inside a graph capture would sync)."""
+        cached = getattr(self, "_situ_cached", None)
+        if cached is None:
+            from aiter import ActivationType
+
+            if self.recipe.compute.activation == ActivationType.Situv2:
+                cached = tuple(
+                    float(v) if v is not None else d
+                    for v, d in ((self.situ_beta, 1.0), (self.situ_linear_beta, 1.0))
+                )
+            else:
+                cached = (1.0, 1.0)
+            self._situ_cached = cached
+        return cached
+
     def _build(self, recipe, geometry, communicator, situ_beta, situ_linear_beta):
         config = MegaMoEConfig(recipe=recipe, geometry=geometry)
         self.recipe = recipe
@@ -379,6 +396,7 @@ class MegaMoEGfx1250:
                 w1_scale=w1_scale,
                 w2_scale=w2_scale,
                 recv_token_bound=recv_token_bound,
+                situ=self._situ_floats(),
             )
         step_kw = {}
         s1f = False

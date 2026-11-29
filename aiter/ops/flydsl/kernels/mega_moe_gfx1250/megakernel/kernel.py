@@ -144,9 +144,12 @@ def make_megakernel(
     CAP, ROW = int(cap), int(row_stride)
     PAYLOAD = H // 2
     SCALE_B = H // 32
-    NG = H // 32 // WAVE  # 32-column groups per lane
-    if H % (32 * WAVE) or H % RED_ELEMS:
-        raise ValueError(f"model_dim={H} must be a multiple of {32 * WAVE}")
+    # 32-column groups per lane; the last slab may hold NGL < WAVE of them
+    # (hidden a multiple of RED_ELEMS = 512, e.g. 3584).
+    NG = -(-(H // 32) // WAVE)
+    NGL = H // 32 - (NG - 1) * WAVE
+    if H % RED_ELEMS or NGL % 4:
+        raise ValueError(f"model_dim={H} must be a multiple of {RED_ELEMS}")
     if PAYLOAD + SCALE_B > ROW or ROW % 16:
         raise ValueError("wire row must hold the payload and its e8m0 row")
     if CAP % TM:
@@ -380,6 +383,7 @@ def make_megakernel(
         MT_PER_E=MT_PER_E,
         N1=N1,
         NG=NG,
+        NGL=NGL,
         NOTRAP=NOTRAP,
         NT1=NT1,
         NT2=NT2,
@@ -441,6 +445,8 @@ def make_megakernel(
         i32_rows: fx.Int32,
         addr_route: fx.Int64,
         f32_swiglu_limit: fx.Float32,
+        f32_situ_beta: fx.Float32,
+        f32_situ_linear_beta: fx.Float32,
         stream: fx.Stream,
     ):
         lds_holder = [None]
@@ -590,6 +596,8 @@ def make_megakernel(
             i32_rows: fx.Int32,
             addr_route: fx.Int64,
             f32_swiglu_limit: fx.Float32,
+            f32_situ_beta: fx.Float32,
+            f32_situ_linear_beta: fx.Float32,
         ):
             tid = fx.Int32(fx.thread_idx.x)
             lane = tid & fx.Int32(WAVE - 1)
@@ -663,6 +671,8 @@ def make_megakernel(
                 i32_rows=i32_rows,
                 addr_route=addr_route,
                 f32_swiglu_limit=f32_swiglu_limit,
+                f32_situ_beta=f32_situ_beta,
+                f32_situ_linear_beta=f32_situ_linear_beta,
             )
             protocol.bind_base(kc)
             peer_va, stamp = kc.peer_va, kc.stamp
@@ -734,6 +744,8 @@ def make_megakernel(
             i32_rows,
             addr_route,
             f32_swiglu_limit,
+            f32_situ_beta,
+            f32_situ_linear_beta,
             value_attrs={"rocdl.waves_per_eu": str(WPE)} if WPE else {},
         ).launch(grid=(G, 1, 1), block=(block, 1, 1), stream=stream)
 
