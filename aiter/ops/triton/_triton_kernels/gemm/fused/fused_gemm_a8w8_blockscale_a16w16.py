@@ -130,7 +130,11 @@ def _fused_gemm_a8w8_blockscale_a16w16_kernel(
 
         num_k_iter = tl.cdiv(SPLITK_BLOCK_SIZE, BLOCK_SIZE_K)
         # The last split can end past K; skip its tiles that start at or past K.
-        k_end = tl.minimum((pid_k + 1) * num_k_iter, tl.cdiv(K, BLOCK_SIZE_K))
+        # NUM_KSPLIT == 1 keeps a constexpr loop bound, which is faster.
+        if NUM_KSPLIT == 1:
+            k_end = num_k_iter
+        else:
+            k_end = tl.minimum((pid_k + 1) * num_k_iter, tl.cdiv(K, BLOCK_SIZE_K))
         acc_dtype = tl.float32 if c_fp8_ptr.type.element_ty != tl.int8 else tl.int32
 
         offs_k = tl.arange(0, BLOCK_SIZE_K)
