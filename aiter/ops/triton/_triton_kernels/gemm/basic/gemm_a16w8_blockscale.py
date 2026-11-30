@@ -174,6 +174,9 @@ def _gemm_a16w8_blockscale_kernel(
             offs_ks = (
                 pid_k * SPLITK_BLOCK_SIZE + (k - pid_k * num_k_iter) * BLOCK_SIZE_K
             ) // GROUP_K
+            # A tile past K (end of the last split) has zero A, but its scale
+            # load must stay in bounds.
+            offs_ks = tl.minimum(offs_ks, (K - 1) // GROUP_K)
             b_scale = tl.load(b_scale_ptrs + offs_ks * stride_bscale_k)
 
             if PREQUANT:

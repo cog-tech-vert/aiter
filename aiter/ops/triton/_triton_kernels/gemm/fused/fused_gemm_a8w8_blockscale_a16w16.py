@@ -180,6 +180,9 @@ def _fused_gemm_a8w8_blockscale_a16w16_kernel(
                 offs_ks = (
                     pid_k * SPLITK_BLOCK_SIZE + (k - pid_k * num_k_iter) * BLOCK_SIZE_K
                 ) // GROUP_K
+                # A tile past K (end of the last split) has zero A, but its scale
+                # load must stay in bounds.
+                offs_ks = tl.minimum(offs_ks, (K - 1) // GROUP_K)
                 a_scale = tl.load(a_scale_ptrs + offs_ks * stride_a_fp8_scale_k)
                 b_scale = tl.load(b_scale_ptrs + offs_ks * stride_b_fp8_scale_k)
 
