@@ -168,6 +168,100 @@ def test_layernorm(M, N, dtype_str, eps=1e-5):
     torch.testing.assert_close(dw_triton, dw_torch, rtol=rtol, atol=atol)
 
 
+def _make_grad(layout: str, M: int, N: int, dtype: torch.dtype) -> torch.Tensor:
+    if layout == "expand_scalar":
+        # Backing storage keeps reads in bounds when the kernel ignores strides.
+        storage = torch.zeros(M * N, dtype=dtype, device="cuda")
+        storage[0] = 1.0
+        return storage[:1].expand(M, N)
+    if layout == "expand_row":
+        return torch.randn(N, dtype=dtype, device="cuda").expand(M, N)
+    if layout == "row_strided":
+        return torch.randn(M, 2 * N, dtype=dtype, device="cuda")[:, :N]
+    if layout == "transposed":
+        return torch.randn(N, M, dtype=dtype, device="cuda").t()
+    return torch.randn(M, N, dtype=dtype, device="cuda")
+
+
+def _check_grads(
+    grads_triton: tuple[torch.Tensor, ...],
+    x_norm: torch.Tensor,
+    w: torch.Tensor,
+    b: torch.Tensor,
+    dy: torch.Tensor,
+    eps: float,
+) -> None:
+    """Compare (dx, dw, db) to an fp32 F.layer_norm of x_norm on the same logical dy."""
+    x_ref, w_ref, b_ref = [
+        t.detach().float().requires_grad_(True) for t in (x_norm, w, b)
+    ]
+    grads_torch = torch.autograd.grad(
+        F.layer_norm(x_ref, w.shape, w_ref, b_ref, eps),
+        (x_ref, w_ref, b_ref),
+        dy.float(),
+    )
+    if w.dtype == torch.float32:
+        atol, rtol = 1e-4, 1e-4
+    else:
+        atol, rtol = 5e-2, 5e-2
+    for name, got, ref in zip(("dx", "dw", "db"), grads_triton, grads_torch):
+        torch.testing.assert_close(
+            got.float(), ref, atol=atol, rtol=rtol, msg=lambda m, n=name: f"{n}: {m}"
+        )
+
+
+# Regression tests for upstream issue 8139: backward must honor the strides of
+# dy and x instead of assuming both share x's row stride.
+@pytest.mark.parametrize("dtype_str", ["fp32", "bf16"])
+@pytest.mark.parametrize(
+    "dy_layout, x_layout",
+    [
+        ("expand_scalar", "contiguous"),
+        ("expand_row", "contiguous"),
+        ("row_strided", "contiguous"),
+        ("transposed", "contiguous"),
+        ("contiguous", "row_strided"),
+    ],
+)
+@pytest.mark.parametrize("M, N", [(4, 16), (600, 32), (2, 5000)])
+def test_layernorm_backward_strided(
+    M: int, N: int, dy_layout: str, x_layout: str, dtype_str: str, eps: float = 1e-5
+) -> None:
+    dtype = str_to_torch_dtype[dtype_str]
+    torch.manual_seed(0)
+    if x_layout == "row_strided":
+        x = torch.randn(M, 2 * N, dtype=dtype, device="cuda")[:, :N]
+    else:
+        x = torch.randn(M, N, dtype=dtype, device="cuda")
+    x.requires_grad_(True)
+    w = torch.randn(N, dtype=dtype, device="cuda", requires_grad=True)
+    b = torch.randn(N, dtype=dtype, device="cuda", requires_grad=True)
+    dy = _make_grad(dy_layout, M, N, dtype)
+
+    grads_triton = torch.autograd.grad(layer_norm(x, w, b, eps), (x, w, b), dy)
+    _check_grads(grads_triton, x, w, b, dy, eps)
+
+
+@pytest.mark.parametrize("dtype_str", ["fp32", "bf16"])
+@pytest.mark.parametrize("dy_layout", ["expand_row", "row_strided"])
+@pytest.mark.parametrize("M, N", [(4, 16), (600, 32)])
+def test_fused_add_layernorm_backward_strided(
+    M: int, N: int, dy_layout: str, dtype_str: str, eps: float = 1e-5
+) -> None:
+    dtype = str_to_torch_dtype[dtype_str]
+    torch.manual_seed(0)
+    x = torch.randn(M, N, dtype=dtype, device="cuda", requires_grad=True)
+    res = torch.randn(M, N, dtype=dtype, device="cuda")
+    w = torch.randn(N, dtype=dtype, device="cuda", requires_grad=True)
+    b = torch.randn(N, dtype=dtype, device="cuda", requires_grad=True)
+    dy = _make_grad(dy_layout, M, N, dtype)
+
+    y_triton, *_ = run_triton(x, w, b, eps, residual=res)
+    grads_triton = torch.autograd.grad(y_triton, (x, w, b), dy)
+    # d(x + res)/dx is the identity, so the reference normalizes the rounded sum.
+    _check_grads(grads_triton, x + res, w, b, dy, eps)
+
+
 # pytest
 @pytest.mark.parametrize("dtype_str", ["fp32", "fp16", "bf16"])
 @pytest.mark.parametrize(

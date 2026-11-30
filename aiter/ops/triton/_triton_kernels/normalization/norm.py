@@ -637,7 +637,9 @@ def _layernorm_bwd_dx_fused_triton(
     W,  # pointer to the weights
     Mean,  # pointer to the mean
     Rstd,  # pointer to the 1/std
-    stride,  # how much to increase the pointer when moving by 1 row
+    x_row_stride,  # how much to increase the X pointer when moving by 1 row
+    dy_row_stride,
+    dx_row_stride,
     N,  # number of columns in X
     NUM_ROWS: tl.constexpr,
     BLOCK_SIZE_N: tl.constexpr,
@@ -665,8 +667,8 @@ def _layernorm_bwd_dx_fused_triton(
 
             # Accumulate c1 and c2 sums:
 
-            x_row_ptr = X + row * stride
-            dy_row_ptr = DY + row * stride
+            x_row_ptr = X + row * x_row_stride
+            dy_row_ptr = DY + row * dy_row_stride
 
             c1 = 0.0
             c2 = 0.0
@@ -701,7 +703,7 @@ def _layernorm_bwd_dx_fused_triton(
 
             # Compute dx and partial sums for dw and db:
 
-            dx_row_ptr = DX + row * stride
+            dx_row_ptr = DX + row * dx_row_stride
             if not IGNORE_DW_DB:
                 dw_row_ptr = DW + pid * N
                 db_row_ptr = DB + pid * N
@@ -767,9 +769,9 @@ def _layernorm_bwd_dx_fused_triton(
 
         for _ in range(rows_per_tile):
             # Compute pointers:
-            x_ptrs = X + row * stride
-            dy_ptrs = DY + row * stride
-            dx_ptrs = DX + row * stride
+            x_ptrs = X + row * x_row_stride
+            dy_ptrs = DY + row * dy_row_stride
+            dx_ptrs = DX + row * dx_row_stride
 
             # Load data to SRAM:
             x = tl.load(x_ptrs + cols, mask=mask, other=0).to(tl.float32)
@@ -854,7 +856,8 @@ def _layernorm_bwd_dwdb_triton_v2(
     DY,  # pointer to the output gradient
     Mean,  # pointer to the mean
     Rstd,  # pointer to the 1/std
-    stride,
+    x_row_stride,
+    dy_row_stride,
     FINAL_DW,  # pointer to the weights gradient
     FINAL_DB,  # pointer to the biases gradient
     M,  # GROUP_SIZE_M
@@ -872,9 +875,12 @@ def _layernorm_bwd_dwdb_triton_v2(
         means = tl.load(Mean + rows, mask=rows < M, other=0.0).to(tl.float32)
         rstds = tl.load(Rstd + rows, mask=rows < M, other=0.0).to(tl.float32)
         mask = (rows[:, None] < M) & (cols[None, :] < N)
-        offs = rows[:, None] * stride + cols[None, :]
-        x = tl.load(X + offs, mask=mask, other=0.0).to(tl.float32)
-        dy = tl.load(DY + offs, mask=mask, other=0.0).to(tl.float32)
+        x = tl.load(
+            X + rows[:, None] * x_row_stride + cols[None, :], mask=mask, other=0.0
+        ).to(tl.float32)
+        dy = tl.load(
+            DY + rows[:, None] * dy_row_stride + cols[None, :], mask=mask, other=0.0
+        ).to(tl.float32)
         xhat = (x - means[:, None]) * rstds[:, None]
         dw += dy * xhat
         db += dy
