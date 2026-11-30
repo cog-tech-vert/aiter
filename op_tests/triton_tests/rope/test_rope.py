@@ -1005,6 +1005,60 @@ def test_rope_cached_thd_2c_bwd(
     torch.testing.assert_close(triton_out_y, torch_out_y, atol=1e-3, rtol=1e-1)
 
 
+@pytest.mark.parametrize("T", [4, 1000])
+# H=33 at T=1000 uses 4-head splits, so the last split has 3 padded heads.
+@pytest.mark.parametrize("H", [3, 5, 6, 33, 40])
+@pytest.mark.parametrize("rotate_style", [RotateStyle.NEOX, RotateStyle.GPTJ])
+@pytest.mark.parametrize("op", ["fwd_inplace", "fwd", "bwd"])
+def test_rope_cached_thd_2c_packed_qkv_non_pow2_heads(
+    T: int, H: int, rotate_style: RotateStyle, op: str
+):
+    # Q and K are views of one packed QKV tensor. Only the H real heads of Q
+    # and K can change, and V must stay the same.
+    D = 64
+    dtype = torch.bfloat16
+    torch.manual_seed(20)
+    qkv = torch.randn((T, 3 * H * D), dtype=dtype, device="cuda")
+    v_before = qkv[:, 2 * H * D :].clone()
+    q, k, v = qkv.split(H * D, dim=-1)
+    q, k = q.view(T, H, D), k.view(T, H, D)
+    q_ref = q.detach().clone().requires_grad_(op == "bwd")
+    k_ref = k.detach().clone().requires_grad_(op == "bwd")
+
+    freqs = torch.randn((T, 1, 1, D // 2), dtype=dtype, device="cuda")
+    cos = torch.cos(freqs).reshape(T, D // 2)
+    sin = torch.sin(freqs).reshape(T, D // 2)
+    positions = torch.randint(0, T, (T,), device="cuda")
+    ref_freqs = freqs[positions].squeeze(-2)
+
+    def ref_fwd(x):
+        return ref_rope_sbhd_fwd(
+            x.unsqueeze(0),
+            ref_freqs,
+            rotate_style=rotate_style,
+            reuse_freqs_front_part=True,
+            nope_first=False,
+        ).squeeze(0)
+
+    torch_out_q = ref_fwd(q_ref)
+    torch_out_k = ref_fwd(k_ref)
+    args = (cos, sin, positions, rotate_style, True, False)
+    if op == "fwd_inplace":
+        rope_cached_thd_positions_2c_fwd_inplace(q, k, *args)
+        triton_out_q, triton_out_k = q, k
+    elif op == "fwd":
+        triton_out_q, triton_out_k = rope_cached_thd_positions_2c_fwd(q, k, *args)
+    else:
+        torch_out_q.backward(q)
+        torch_out_k.backward(k)
+        torch_out_q, torch_out_k = q_ref.grad, k_ref.grad
+        triton_out_q, triton_out_k = rope_cached_thd_positions_2c_bwd(q, k, *args)
+
+    torch.testing.assert_close(v, v_before, atol=0, rtol=0)
+    torch.testing.assert_close(triton_out_q, torch_out_q, atol=1e-3, rtol=1e-1)
+    torch.testing.assert_close(triton_out_k, torch_out_k, atol=1e-3, rtol=1e-1)
+
+
 @pytest.mark.parametrize("B", [1, 16, 57])
 @pytest.mark.parametrize("H", [1])
 @pytest.mark.parametrize("D", [64])  # TODO 256 with height/width =64 is too slow.
