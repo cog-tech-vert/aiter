@@ -45,6 +45,8 @@ def fused_gemm_a8w8_blockscale_a16w16(
     - x_bf16: Matrix X with shape (M, K).
     - w_bf16: Matrix W with shape (N_bf16, K).
 
+    BLOCK_SIZE_K in config must not be larger than the K scale group (scale_block_size_k).
+
     Note: M, N, K must be identical for x_fp8 and x_bf16, but the N-dim fow w_fp8 and w_bf16 can be different
 
     Returns:

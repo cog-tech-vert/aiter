@@ -36,6 +36,8 @@ def gemm_a16w8_blockscale(
     - W: Matrix W with shape (N, K).
     - W_scale: Scale tensor for W with shape (**scale_n, *scale_k).
 
+    BLOCK_SIZE_K in config must not be larger than the K scale group (scale_block_size_k).
+
     Returns:
     - Y: The output matrix with shape (M, N).
 
