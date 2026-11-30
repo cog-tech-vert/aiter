@@ -224,9 +224,12 @@ def test_cross_entropy_tp_ignore_index(world_size: int = 2):
 
 
 def test_cross_entropy_tp_masked_shards(world_size: int = 2):
-    """All-masked local vocab shards on every rank but the last do not give NaN."""
+    """All-masked local vocab shards on every rank but the last do not give NaN.
+
+    Two or more masked ranks (world_size >= 3) also cover the stat-merge loop.
+    """
     torch.manual_seed(5)
-    B, SQ, V = 2, 8, 512
+    B, SQ, V = 2, 8, 768
     assert V % world_size == 0
     dtype = torch.bfloat16
     device = torch.device("cuda:0")

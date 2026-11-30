@@ -248,9 +248,9 @@ def test_cross_entropy_all_ignored_finite_grad():
 
 @pytest.mark.parametrize("dtype", [torch.float32, torch.bfloat16])
 def test_cross_entropy_masked_first_blocks(dtype):
-    """Rows whose first logit blocks are all -inf must not give NaN (ROCm/aiter#8142)."""
+    """All -inf leading logit blocks do not give NaN (ROCm/aiter#8142)."""
     torch.manual_seed(0)
-    block = 65536 // torch.tensor([], dtype=dtype).element_size()
+    block = 65536 // dtype.itemsize
     B, SQ, V = 1, 4, 2 * block + 1
     logits = torch.randn(B, SQ, V, dtype=dtype, device="cuda")
     logits[..., : 2 * block] = float("-inf")

@@ -40,10 +40,10 @@ def test_softmax(M, N, dtype):
 
 @pytest.mark.parametrize("dtype", ["fp32", "fp16", "bf16"])
 def test_softmax_masked_first_blocks(dtype):
-    """Rows whose first blocks are all -inf must not give NaN (ROCm/aiter#8142)."""
+    """Rows whose first blocks are all -inf do not give NaN (ROCm/aiter#8142)."""
     dtype = str_to_torch_dtype[dtype]
     torch.manual_seed(0)
-    block = 65536 // torch.tensor([], dtype=dtype).element_size()
+    block = 65536 // dtype.itemsize
     M, N = 4, 2 * block + 1
     x = torch.randn(M, N, dtype=dtype, device="cuda")
     x[:, : 2 * block] = float("-inf")
