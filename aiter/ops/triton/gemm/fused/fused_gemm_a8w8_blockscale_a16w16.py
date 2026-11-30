@@ -81,6 +81,9 @@ def fused_gemm_a8w8_blockscale_a16w16(
     ), "K-dim should be identical for x_fp8 and x_bf16"
     assert x_fp8.shape[1] == w_fp8.shape[1], "Incompatible dimensions!!!"
     assert x_bf16.shape[1] == w_bf16.shape[1], "Incompatible dimensions!!!"
+    assert (
+        x_fp8_scale.shape[1] == w_fp8_scale.shape[1]
+    ), "x_fp8_scale and w_fp8_scale must have the same number of K scale groups"
 
     # Transpose w and w_scale
     w_fp8 = w_fp8.T
