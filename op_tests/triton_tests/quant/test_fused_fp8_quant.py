@@ -98,7 +98,9 @@ def run_torch_rms_fp8_per_tensor_static_quant(
 
 
 @pytest.mark.parametrize("M", [1, 32, 256])
-@pytest.mark.parametrize("N1, N2", [(128, 128), (128, 7168), (7168, 7168)])
+@pytest.mark.parametrize(
+    "N1, N2", [(128, 128), (128, 7168), (1536, 512), (7168, 128), (7168, 7168)]
+)
 @pytest.mark.parametrize("dtype", [torch.float16, torch.bfloat16])
 def test_fused_rms_fp8_per_tensor_static_quant(M: int, N1: int, N2: int, dtype):
     torch.manual_seed(0)
