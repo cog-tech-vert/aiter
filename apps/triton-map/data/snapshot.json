@@ -1,0 +1,5365 @@
+{
+  "updatedAt": "2026-11-30T05:12:17.868Z",
+  "source": "ROCm/aiter",
+  "scannedIssues": 771,
+  "excludedClosed": 11,
+  "families": [
+    {
+      "id": "attention",
+      "name": "Attention",
+      "description": "MHA, MLA, paged and unified attention"
+    },
+    {
+      "id": "moe",
+      "name": "Mixture of experts",
+      "short": "MoE",
+      "description": "Expert routing, grouped kernels and fused MoE"
+    },
+    {
+      "id": "quantization",
+      "name": "Quantization",
+      "description": "FP8, MXFP4, scales and fused quantization"
+    },
+    {
+      "id": "gemm",
+      "name": "GEMM",
+      "description": "Matrix multiplication, block scaling and split-K"
+    },
+    {
+      "id": "normalization",
+      "name": "Normalization",
+      "description": "RMSNorm, LayerNorm and residual fusion"
+    },
+    {
+      "id": "softmax",
+      "name": "Softmax & loss",
+      "short": "Softmax",
+      "description": "Softmax, cross entropy and reductions"
+    },
+    {
+      "id": "rope",
+      "name": "Rotary embeddings",
+      "short": "RoPE",
+      "description": "Rotary position embeddings and Q/K transforms"
+    },
+    {
+      "id": "sequence",
+      "name": "Sequence & conv",
+      "short": "Sequence",
+      "description": "Mamba, state updates, KDA and convolution"
+    },
+    {
+      "id": "infrastructure",
+      "name": "Infrastructure",
+      "short": "Infrastructure",
+      "description": "Builds, CI, testing, tuning and developer tools"
+    },
+    {
+      "id": "other",
+      "name": "Other kernels",
+      "short": "Other",
+      "description": "Cross-cutting and uncategorized Triton work"
+    }
+  ],
+  "prs": [
+    {
+      "number": 8,
+      "title": "[Triton] Align fused block-scale GEMM split-K to BLOCK_SIZE_K and skip tiles past K",
+      "url": "https://github.com/cog-tech-vert/aiter/pull/8",
+      "state": "OPEN",
+      "issueNumber": null,
+      "family": "gemm",
+      "note": "Split-K follow-up discovered while fixing upstream issue 8135. No separate upstream issue."
+    },
+    {
+      "number": 7,
+      "title": "[Triton] Fix block-scale GEMM K tiles that span two scale groups (upstream issue 8135)",
+      "url": "https://github.com/cog-tech-vert/aiter/pull/7",
+      "state": "OPEN",
+      "issueNumber": 8135,
+      "family": null,
+      "note": null
+    },
+    {
+      "number": 6,
+      "title": "Triton softmax/cross entropy: fix NaN when the first logit block is masked (upstream issue 8142)",
+      "url": "https://github.com/cog-tech-vert/aiter/pull/6",
+      "state": "OPEN",
+      "issueNumber": 8142,
+      "family": null,
+      "note": null
+    },
+    {
+      "number": 5,
+      "title": "Fix fused_flatten_mxfp4_quant segment offsets for non-power-of-two N2 (upstream issue 8144)",
+      "url": "https://github.com/cog-tech-vert/aiter/pull/5",
+      "state": "OPEN",
+      "issueNumber": 8144,
+      "family": null,
+      "note": null
+    },
+    {
+      "number": 4,
+      "title": "Fix fused_rms_fp8_per_tensor_static_quant block width when inp2 is narrower (upstream issue 8143)",
+      "url": "https://github.com/cog-tech-vert/aiter/pull/4",
+      "state": "OPEN",
+      "issueNumber": 8143,
+      "family": null,
+      "note": null
+    },
+    {
+      "number": 3,
+      "title": "Fix fused_flatten_fp8_group_quant scales when groups cross N2 segments",
+      "url": "https://github.com/cog-tech-vert/aiter/pull/3",
+      "state": "OPEN",
+      "issueNumber": 8137,
+      "family": null,
+      "note": null
+    }
+  ],
+  "issues": [
+    {
+      "number": 8901,
+      "title": "[Issue]: gemm_a4w4 on gfx950 gives a row different bits depending on M",
+      "url": "https://github.com/ROCm/aiter/issues/8901",
+      "state": "OPEN",
+      "status": "open",
+      "family": "gemm",
+      "severity": "high",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [],
+      "updatedAt": "2026-11-30T02:06:46Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx950",
+        "mi355x"
+      ]
+    },
+    {
+      "number": 8774,
+      "title": "[Issue]: fused_moe MXFP8 (per_1x32) with the default gate_mode=\"separated\": CK 2-stage module fails to build on gfx950",
+      "url": "https://github.com/ROCm/aiter/issues/8774",
+      "state": "OPEN",
+      "status": "open",
+      "family": "moe",
+      "severity": "high",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "zufayu"
+      ],
+      "updatedAt": "2026-11-27T01:42:38Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx950",
+        "mi355x"
+      ]
+    },
+    {
+      "number": 8773,
+      "title": "[Issue]: fused_moe MXFP8 (per_1x32) on gfx950: wrong output for hidden % 256 != 0 and for w2 > 4 GiB; SIGABRT for hidden > 8192 at small batch",
+      "url": "https://github.com/ROCm/aiter/issues/8773",
+      "state": "OPEN",
+      "status": "open",
+      "family": "moe",
+      "severity": "critical",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "yzhou103"
+      ],
+      "updatedAt": "2026-11-27T01:42:41Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx950",
+        "mi355x",
+        "gfx942"
+      ]
+    },
+    {
+      "number": 8738,
+      "title": "[ASM] [gfx942] Rebuild mhc_seam residual_out with RNE (the ATOM DeepSeek-V4.1 path)",
+      "url": "https://github.com/ROCm/aiter/issues/8738",
+      "state": "OPEN",
+      "status": "open",
+      "family": "normalization",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "junhaha666"
+      ],
+      "updatedAt": "2026-11-27T01:42:44Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx942",
+        "mi300x",
+        "mi355x"
+      ]
+    },
+    {
+      "number": 8686,
+      "title": "[CI] Triton shards almost never run on main; two MI35X GEMM tests are failing unnoticed",
+      "url": "https://github.com/ROCm/aiter/issues/8686",
+      "state": "OPEN",
+      "status": "open",
+      "family": "gemm",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in title",
+      "labels": [],
+      "assignees": [
+        "Boss2002n"
+      ],
+      "updatedAt": "2026-11-25T11:12:49Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": []
+    },
+    {
+      "number": 8618,
+      "title": "[Triton/Gluon] softmax, rms_norm and layer_norm give wrong results for inputs with a column stride other than 1",
+      "url": "https://github.com/ROCm/aiter/issues/8618",
+      "state": "OPEN",
+      "status": "open",
+      "family": "normalization",
+      "severity": "high",
+      "relevance": "Triton/Gluon in title",
+      "labels": [],
+      "assignees": [
+        "Boss2002n"
+      ],
+      "updatedAt": "2026-11-25T01:12:18Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx950",
+        "gfx1250"
+      ]
+    },
+    {
+      "number": 8617,
+      "title": "[Triton/Gluon] fused add + rmsnorm / layernorm read and write the residual with the row stride of x",
+      "url": "https://github.com/ROCm/aiter/issues/8617",
+      "state": "OPEN",
+      "status": "open",
+      "family": "normalization",
+      "severity": "low",
+      "relevance": "Triton/Gluon in title",
+      "labels": [],
+      "assignees": [
+        "brunomazzottiamd"
+      ],
+      "updatedAt": "2026-11-25T01:12:21Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx950"
+      ]
+    },
+    {
+      "number": 8616,
+      "title": "[Triton/Gluon] MHA (default implementation) runs window_size=(0, -1) as full attention",
+      "url": "https://github.com/ROCm/aiter/issues/8616",
+      "state": "OPEN",
+      "status": "open",
+      "family": "attention",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in title",
+      "labels": [],
+      "assignees": [
+        "vgokhale"
+      ],
+      "updatedAt": "2026-11-25T01:12:24Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx950"
+      ]
+    },
+    {
+      "number": 8603,
+      "title": "Multi-arch AITER build (gfx942;gfx950;gfx1250) fails to compile with CK enabled",
+      "url": "https://github.com/ROCm/aiter/issues/8603",
+      "state": "OPEN",
+      "status": "open",
+      "family": "infrastructure",
+      "severity": "high",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "zufayu"
+      ],
+      "updatedAt": "2026-11-25T01:12:33Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx942",
+        "gfx950",
+        "gfx1250",
+        "mi300",
+        "mi355"
+      ]
+    },
+    {
+      "number": 8533,
+      "title": "[Issue]: test_gemm_a16wfp4 (256, 106496, 16384) intermittently never finishes on gfx1250 and holds the GPU",
+      "url": "https://github.com/ROCm/aiter/issues/8533",
+      "state": "OPEN",
+      "status": "open",
+      "family": "gemm",
+      "severity": "critical",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "Dewei-Wang-sh"
+      ],
+      "updatedAt": "2026-11-25T01:12:48Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx1250"
+      ]
+    },
+    {
+      "number": 8527,
+      "title": "[FlyDSL] [gfx1250-strict] grouped FP4 MoE (mxfp4_preshuffle_gfx1250_tdm) emits wmma_scale_f32_32x16x128_f4 on A0 — runtime JIT fails with \"requires target feature 'wmma-f4-insts'\"",
+      "url": "https://github.com/ROCm/aiter/issues/8527",
+      "state": "OPEN",
+      "status": "open",
+      "family": "moe",
+      "severity": "high",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "zcxjacky",
+        "valarLip"
+      ],
+      "updatedAt": "2026-11-25T09:29:33Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx1250",
+        "gfx942"
+      ]
+    },
+    {
+      "number": 8521,
+      "title": "[Triton/Gluon] gfx950 unified_attention: short bf16 head-256 queries over cached keys abort the process on Triton 3.7.0",
+      "url": "https://github.com/ROCm/aiter/issues/8521",
+      "state": "OPEN",
+      "status": "open",
+      "family": "attention",
+      "severity": "high",
+      "relevance": "Triton/Gluon in title",
+      "labels": [],
+      "assignees": [
+        "azaidy"
+      ],
+      "updatedAt": "2026-11-24T01:17:36Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx950",
+        "mi350x"
+      ]
+    },
+    {
+      "number": 8520,
+      "title": "[Triton/Gluon] gfx950 fp8_mqa_logits: 16-head calls with a KV split return wrong logits on Triton 3.7.0",
+      "url": "https://github.com/ROCm/aiter/issues/8520",
+      "state": "OPEN",
+      "status": "open",
+      "family": "attention",
+      "severity": "high",
+      "relevance": "Triton/Gluon in title",
+      "labels": [],
+      "assignees": [
+        "k50112113"
+      ],
+      "updatedAt": "2026-11-24T01:17:39Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx950",
+        "mi350x"
+      ]
+    },
+    {
+      "number": 8399,
+      "title": "[Issue]: `_causal_conv1d_fwd_split_qkv_tile_kernel` never completes on gfx1250 A0 (hangs the GPU)",
+      "url": "https://github.com/ROCm/aiter/issues/8399",
+      "state": "OPEN",
+      "status": "open",
+      "family": "sequence",
+      "severity": "critical",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "Dewei-Wang-sh"
+      ],
+      "updatedAt": "2026-11-21T11:42:39Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx1250"
+      ]
+    },
+    {
+      "number": 8288,
+      "title": "When unified attention launches one query block",
+      "url": "https://github.com/ROCm/aiter/issues/8288",
+      "state": "OPEN",
+      "status": "open",
+      "family": "attention",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "Boss2002n"
+      ],
+      "updatedAt": "2026-11-20T02:02:58Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx942",
+        "gfx950",
+        "mi355x",
+        "mi300x"
+      ]
+    },
+    {
+      "number": 8254,
+      "title": "[MLA] Add a NoPE-only mode to the BF16 absorb FP8 epilogue on gfx950",
+      "url": "https://github.com/ROCm/aiter/issues/8254",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "attention",
+      "severity": "low",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "kaiyang-1"
+      ],
+      "updatedAt": "2026-11-25T07:49:13Z",
+      "closedAt": "2026-11-25T07:49:12Z",
+      "prs": [],
+      "architectures": [
+        "gfx950",
+        "gfx1250"
+      ]
+    },
+    {
+      "number": 8144,
+      "title": "[Issue]: fused_flatten_mxfp4_quant uses padded segment offsets for non-power-of-two widths",
+      "url": "https://github.com/ROCm/aiter/issues/8144",
+      "state": "OPEN",
+      "status": "in-progress",
+      "family": "quantization",
+      "severity": "high",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "k50112113"
+      ],
+      "updatedAt": "2026-11-19T04:58:18Z",
+      "closedAt": null,
+      "prs": [
+        {
+          "number": 5,
+          "title": "Fix fused_flatten_mxfp4_quant segment offsets for non-power-of-two N2 (upstream issue 8144)",
+          "url": "https://github.com/cog-tech-vert/aiter/pull/5",
+          "state": "OPEN",
+          "issueNumber": 8144,
+          "family": null,
+          "note": null
+        }
+      ],
+      "architectures": [
+        "gfx942",
+        "gfx950"
+      ]
+    },
+    {
+      "number": 8143,
+      "title": "[Issue]: fused_rms_fp8_per_tensor_static_quant truncates the wider first input",
+      "url": "https://github.com/ROCm/aiter/issues/8143",
+      "state": "OPEN",
+      "status": "in-progress",
+      "family": "quantization",
+      "severity": "high",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "azaidy"
+      ],
+      "updatedAt": "2026-11-23T13:03:46Z",
+      "closedAt": null,
+      "prs": [
+        {
+          "number": 4,
+          "title": "Fix fused_rms_fp8_per_tensor_static_quant block width when inp2 is narrower (upstream issue 8143)",
+          "url": "https://github.com/cog-tech-vert/aiter/pull/4",
+          "state": "OPEN",
+          "issueNumber": 8143,
+          "family": null,
+          "note": null
+        }
+      ],
+      "architectures": [
+        "gfx942",
+        "gfx950"
+      ]
+    },
+    {
+      "number": 8142,
+      "title": "[Issue]: softmax and cross_entropy_forward return NaN when the first logit block is masked",
+      "url": "https://github.com/ROCm/aiter/issues/8142",
+      "state": "OPEN",
+      "status": "in-progress",
+      "family": "softmax",
+      "severity": "high",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "vgokhale"
+      ],
+      "updatedAt": "2026-11-24T02:21:48Z",
+      "closedAt": null,
+      "prs": [
+        {
+          "number": 6,
+          "title": "Triton softmax/cross entropy: fix NaN when the first logit block is masked (upstream issue 8142)",
+          "url": "https://github.com/cog-tech-vert/aiter/pull/6",
+          "state": "OPEN",
+          "issueNumber": 8142,
+          "family": null,
+          "note": null
+        }
+      ],
+      "architectures": [
+        "gfx942",
+        "gfx950"
+      ]
+    },
+    {
+      "number": 8141,
+      "title": "[Issue]: rope_fwd_3d leaves padded output tokens unwritten",
+      "url": "https://github.com/ROCm/aiter/issues/8141",
+      "state": "OPEN",
+      "status": "open",
+      "family": "rope",
+      "severity": "high",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "Boss2002n"
+      ],
+      "updatedAt": "2026-11-19T05:08:07Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx942",
+        "gfx950"
+      ]
+    },
+    {
+      "number": 8140,
+      "title": "[Issue]: RoPE Q/K kernels change V when equal head counts are not a power of two",
+      "url": "https://github.com/ROCm/aiter/issues/8140",
+      "state": "OPEN",
+      "status": "open",
+      "family": "rope",
+      "severity": "critical",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "k50112113"
+      ],
+      "updatedAt": "2026-11-24T02:05:31Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx942",
+        "gfx950"
+      ]
+    },
+    {
+      "number": 8139,
+      "title": "[Issue]: layer_norm backward reads wrong gradient elements for expanded gradients",
+      "url": "https://github.com/ROCm/aiter/issues/8139",
+      "state": "OPEN",
+      "status": "open",
+      "family": "normalization",
+      "severity": "high",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "slippedJim"
+      ],
+      "updatedAt": "2026-11-23T13:03:47Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx942",
+        "gfx950"
+      ]
+    },
+    {
+      "number": 8138,
+      "title": "[Issue]: fused RMSNorm and LayerNorm omit the residual input gradient",
+      "url": "https://github.com/ROCm/aiter/issues/8138",
+      "state": "OPEN",
+      "status": "open",
+      "family": "normalization",
+      "severity": "high",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "slippedJim"
+      ],
+      "updatedAt": "2026-11-23T13:03:47Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx942",
+        "gfx950"
+      ]
+    },
+    {
+      "number": 8137,
+      "title": "[Issue]: fused_flatten_fp8_group_quant writes wrong scales when a segment is shorter than a group",
+      "url": "https://github.com/ROCm/aiter/issues/8137",
+      "state": "OPEN",
+      "status": "in-progress",
+      "family": "quantization",
+      "severity": "high",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "k50112113"
+      ],
+      "updatedAt": "2026-11-19T04:58:21Z",
+      "closedAt": null,
+      "prs": [
+        {
+          "number": 3,
+          "title": "Fix fused_flatten_fp8_group_quant scales when groups cross N2 segments",
+          "url": "https://github.com/cog-tech-vert/aiter/pull/3",
+          "state": "OPEN",
+          "issueNumber": 8137,
+          "family": null,
+          "note": null
+        }
+      ],
+      "architectures": [
+        "gfx942",
+        "gfx950"
+      ]
+    },
+    {
+      "number": 8136,
+      "title": "[Issue]: chunked_prefill_paged_decode uses the head count for the default attention scale",
+      "url": "https://github.com/ROCm/aiter/issues/8136",
+      "state": "OPEN",
+      "status": "open",
+      "family": "attention",
+      "severity": "high",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "shay-li77"
+      ],
+      "updatedAt": "2026-11-29T16:26:00Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx942",
+        "gfx950"
+      ]
+    },
+    {
+      "number": 8135,
+      "title": "[Issue]: fused and A16W8 block-scale GEMMs use wrong scales when a K tile spans two groups",
+      "url": "https://github.com/ROCm/aiter/issues/8135",
+      "state": "OPEN",
+      "status": "in-progress",
+      "family": "gemm",
+      "severity": "high",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "Boss2002n"
+      ],
+      "updatedAt": "2026-11-19T04:58:43Z",
+      "closedAt": null,
+      "prs": [
+        {
+          "number": 7,
+          "title": "[Triton] Fix block-scale GEMM K tiles that span two scale groups (upstream issue 8135)",
+          "url": "https://github.com/cog-tech-vert/aiter/pull/7",
+          "state": "OPEN",
+          "issueNumber": 8135,
+          "family": null,
+          "note": null
+        }
+      ],
+      "architectures": [
+        "gfx950",
+        "gfx942"
+      ]
+    },
+    {
+      "number": 8080,
+      "title": "[Issue]: gfx1250 Gluon moe_gemm_a8w4 reads weight scales as 0 with GFX1250_SCALE + unpadded_N / unpadded_K (wrong gpt-oss decode output)",
+      "url": "https://github.com/ROCm/aiter/issues/8080",
+      "state": "OPEN",
+      "status": "open",
+      "family": "moe",
+      "severity": "high",
+      "relevance": "Triton/Gluon in title",
+      "labels": [],
+      "assignees": [
+        "vgokhale"
+      ],
+      "updatedAt": "2026-11-23T22:38:11Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx1250",
+        "gfx1250"
+      ]
+    },
+    {
+      "number": 8078,
+      "title": "[Issue]: test_mla_decode_fwd_unshuffled_pipeline_ring_wraparound intermittently page-faults on gfx1250",
+      "url": "https://github.com/ROCm/aiter/issues/8078",
+      "state": "OPEN",
+      "status": "open",
+      "family": "infrastructure",
+      "severity": "critical",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "Boss2002n"
+      ],
+      "updatedAt": "2026-11-19T04:49:02Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx1250"
+      ]
+    },
+    {
+      "number": 8068,
+      "title": "[Triton] fused_mixed_sample: no gfx1250 config, so the op raises FileNotFoundError on gfx1250",
+      "url": "https://github.com/ROCm/aiter/issues/8068",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "infrastructure",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in title",
+      "labels": [],
+      "assignees": [
+        "fsx950223"
+      ],
+      "updatedAt": "2026-11-24T03:22:34Z",
+      "closedAt": "2026-11-24T03:22:34Z",
+      "prs": [],
+      "architectures": [
+        "gfx1250",
+        "gfx942",
+        "gfx950",
+        "gfx1201"
+      ]
+    },
+    {
+      "number": 8033,
+      "title": "[Issue]:  gfx950 Gluon unified_attention reads KV blocks past seq_len (memory fault or NaN output)",
+      "url": "https://github.com/ROCm/aiter/issues/8033",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "attention",
+      "severity": "high",
+      "relevance": "Triton/Gluon in title",
+      "labels": [
+        "bug"
+      ],
+      "assignees": [
+        "azaidy"
+      ],
+      "updatedAt": "2026-11-24T14:33:40Z",
+      "closedAt": "2026-11-24T14:33:40Z",
+      "prs": [],
+      "architectures": [
+        "gfx950",
+        "gfx942",
+        "mi355x"
+      ]
+    },
+    {
+      "number": 7778,
+      "title": "[Issue]: gemm_afp4wfp4 preshuffled split-K raises KeyError NUM_BUFFERS on gfx1250",
+      "url": "https://github.com/ROCm/aiter/issues/7778",
+      "state": "OPEN",
+      "status": "open",
+      "family": "gemm",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "Boss2002n"
+      ],
+      "updatedAt": "2026-11-19T05:08:52Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx1250"
+      ]
+    },
+    {
+      "number": 7777,
+      "title": "[Issue]: pa_decode_sparse fp8 and v4-unified paths wrong at kv_len=136 on gfx1250; with_extra fails",
+      "url": "https://github.com/ROCm/aiter/issues/7777",
+      "state": "OPEN",
+      "status": "open",
+      "family": "attention",
+      "severity": "high",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "k50112113"
+      ],
+      "updatedAt": "2026-11-13T09:05:43Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx1250"
+      ]
+    },
+    {
+      "number": 7776,
+      "title": "[Issue]: test_triton_unified_attn_3d case never completes on gfx1250 and leaves the GPU busy",
+      "url": "https://github.com/ROCm/aiter/issues/7776",
+      "state": "OPEN",
+      "status": "open",
+      "family": "infrastructure",
+      "severity": "critical",
+      "relevance": "Triton/Gluon in title",
+      "labels": [],
+      "assignees": [
+        "k50112113"
+      ],
+      "updatedAt": "2026-11-13T09:05:43Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx1250"
+      ]
+    },
+    {
+      "number": 7737,
+      "title": "[Issue]: Triton MHA backward kernels (flash_attn_triton_amd/bwd.py) compute offsets in int32, overflowing for tensors above 2^31 elements",
+      "url": "https://github.com/ROCm/aiter/issues/7737",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "attention",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in title",
+      "labels": [],
+      "assignees": [
+        "slippedJim"
+      ],
+      "updatedAt": "2026-11-23T13:06:21Z",
+      "closedAt": "2026-11-23T12:13:54Z",
+      "prs": [],
+      "architectures": [
+        "gfx1101"
+      ]
+    },
+    {
+      "number": 7685,
+      "title": "[Issue]: On Windows, load_hip_runtime() loads the display driver's amdhip64.dll beside torch's HIP runtime",
+      "url": "https://github.com/ROCm/aiter/issues/7685",
+      "state": "OPEN",
+      "status": "open",
+      "family": "other",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "k50112113"
+      ],
+      "updatedAt": "2026-11-24T06:16:49Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx1101"
+      ]
+    },
+    {
+      "number": 7649,
+      "title": "gfx950 unified_attention: full measurements and analysis for #7566",
+      "url": "https://github.com/ROCm/aiter/issues/7649",
+      "state": "OPEN",
+      "status": "open",
+      "family": "attention",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "cagrikymk"
+      ],
+      "updatedAt": "2026-11-24T13:52:09Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx950",
+        "mi355x",
+        "gfx942",
+        "gfx1250"
+      ]
+    },
+    {
+      "number": 7604,
+      "title": "[Issue]: [gfx1250] DeepSeek-V4-Pro accuracy collapses under sustained load: TDM-store stale LDS in MoE GEMMs + compressor masked loads spread one NaN to every request",
+      "url": "https://github.com/ROCm/aiter/issues/7604",
+      "state": "OPEN",
+      "status": "open",
+      "family": "moe",
+      "severity": "high",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "yifehuan"
+      ],
+      "updatedAt": "2026-11-23T13:03:49Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx1250",
+        "gfx950"
+      ]
+    },
+    {
+      "number": 7590,
+      "title": "gfx942 MLA a8w8 asm kernels cast softmax P to fp8 e4m3fnuz without scaling: small probabilities become subnormal or flush to zero",
+      "url": "https://github.com/ROCm/aiter/issues/7590",
+      "state": "OPEN",
+      "status": "open",
+      "family": "attention",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "shengnxu"
+      ],
+      "updatedAt": "2026-11-25T10:46:59Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx942",
+        "mi300x"
+      ]
+    },
+    {
+      "number": 7512,
+      "title": "gfx1250 Gluon unified attention 2D: LDS-staged TDM store writes a stale output tile on decode",
+      "url": "https://github.com/ROCm/aiter/issues/7512",
+      "state": "OPEN",
+      "status": "open",
+      "family": "attention",
+      "severity": "high",
+      "relevance": "Triton/Gluon label",
+      "labels": [
+        "bug",
+        "Triton/Gluon"
+      ],
+      "assignees": [
+        "vgokhale"
+      ],
+      "updatedAt": "2026-11-23T13:03:50Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx1250"
+      ]
+    },
+    {
+      "number": 7393,
+      "title": "[MLA] gfx942 persistent a8w8 decode returns output / kv_scale at q_len 3 and 4",
+      "url": "https://github.com/ROCm/aiter/issues/7393",
+      "state": "OPEN",
+      "status": "open",
+      "family": "attention",
+      "severity": "high",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "kaiyang-1"
+      ],
+      "updatedAt": "2026-11-23T13:03:49Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx942",
+        "mi300x",
+        "gfx950"
+      ]
+    },
+    {
+      "number": 7333,
+      "title": "[Perf] Gemma 4 26B-A4B BF16 on MI350P: CK MoE stage-2 kernel at ~30% of peak, stalled on memory waits (MoE 1.14x H200 prefill, 1.48x decode)",
+      "url": "https://github.com/ROCm/aiter/issues/7333",
+      "state": "OPEN",
+      "status": "open",
+      "family": "moe",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "shay-li77"
+      ],
+      "updatedAt": "2026-11-29T16:27:18Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "mi350p",
+        "gfx950"
+      ]
+    },
+    {
+      "number": 7287,
+      "title": "[Perf][gfx950][MXFP4] gemm_a4w4 selects a slower path for narrow-N dense GEMM shapes",
+      "url": "https://github.com/ROCm/aiter/issues/7287",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "gemm",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "yifehuan"
+      ],
+      "updatedAt": "2026-11-04T07:49:44Z",
+      "closedAt": "2026-11-04T07:49:44Z",
+      "prs": [],
+      "architectures": [
+        "gfx950",
+        "mi355x"
+      ]
+    },
+    {
+      "number": 7278,
+      "title": "[Issue]: Triton MHA prefill attn_fwd (flash_attn_triton_amd) computes q/k/v/out row offsets in int32, which overflow for tensors above 2^31 elements",
+      "url": "https://github.com/ROCm/aiter/issues/7278",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "attention",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in title",
+      "labels": [],
+      "assignees": [],
+      "updatedAt": "2026-11-12T15:56:57Z",
+      "closedAt": "2026-11-12T15:56:57Z",
+      "prs": [],
+      "architectures": [
+        "gfx1101"
+      ]
+    },
+    {
+      "number": 7273,
+      "title": "[Issue]: Missing rocm 10.x support",
+      "url": "https://github.com/ROCm/aiter/issues/7273",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "infrastructure",
+      "severity": "low",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [],
+      "updatedAt": "2026-11-01T16:24:11Z",
+      "closedAt": "2026-11-01T16:23:25Z",
+      "prs": [],
+      "architectures": []
+    },
+    {
+      "number": 7241,
+      "title": "FlyDSL int32 overflow in grouped_gemm_mxfp4 arena_handle on gfx1250 EP4 DSR1",
+      "url": "https://github.com/ROCm/aiter/issues/7241",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "gemm",
+      "severity": "high",
+      "relevance": "Triton/Gluon in body",
+      "labels": [
+        "bug"
+      ],
+      "assignees": [
+        "coderfeli"
+      ],
+      "updatedAt": "2026-11-03T00:21:10Z",
+      "closedAt": "2026-11-03T00:21:10Z",
+      "prs": [],
+      "architectures": [
+        "gfx1250"
+      ]
+    },
+    {
+      "number": 7240,
+      "title": "RFC: Versioned Kernel Provider Interface for AITER",
+      "url": "https://github.com/ROCm/aiter/issues/7240",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "infrastructure",
+      "severity": "low",
+      "relevance": "Triton/Gluon in body",
+      "labels": [
+        "Infra",
+        "work-in-progress"
+      ],
+      "assignees": [
+        "zufayu"
+      ],
+      "updatedAt": "2026-11-20T05:10:40Z",
+      "closedAt": "2026-11-20T05:10:40Z",
+      "prs": [],
+      "architectures": [
+        "gfx950",
+        "mi355x"
+      ]
+    },
+    {
+      "number": 7194,
+      "title": "[Triton] batched_gemm_afp4wfp4 outputs NaN for shape B=2 M=256 N=3584 K=2112 on gfx950",
+      "url": "https://github.com/ROCm/aiter/issues/7194",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "gemm",
+      "severity": "high",
+      "relevance": "Triton/Gluon label",
+      "labels": [
+        "Triton/Gluon"
+      ],
+      "assignees": [
+        "azaidy"
+      ],
+      "updatedAt": "2026-11-02T08:16:31Z",
+      "closedAt": "2026-11-02T08:16:31Z",
+      "prs": [],
+      "architectures": [
+        "gfx950"
+      ]
+    },
+    {
+      "number": 7150,
+      "title": "RFC: decouple backend names from public op definitions (start with MoE)",
+      "url": "https://github.com/ROCm/aiter/issues/7150",
+      "state": "OPEN",
+      "status": "open",
+      "family": "moe",
+      "severity": "low",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "zufayu"
+      ],
+      "updatedAt": "2026-11-20T05:10:43Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx1250"
+      ]
+    },
+    {
+      "number": 7046,
+      "title": "retune GEMM-AFP8WFP8_A32_W1X32 on 950",
+      "url": "https://github.com/ROCm/aiter/issues/7046",
+      "state": "OPEN",
+      "status": "open",
+      "family": "gemm",
+      "severity": "medium",
+      "relevance": "Triton/Gluon label",
+      "labels": [
+        "Triton/Gluon"
+      ],
+      "assignees": [
+        "Boss2002n"
+      ],
+      "updatedAt": "2026-11-19T05:16:03Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": []
+    },
+    {
+      "number": 7037,
+      "title": "Triton nightly status",
+      "url": "https://github.com/ROCm/aiter/issues/7037",
+      "state": "OPEN",
+      "status": "open",
+      "family": "infrastructure",
+      "severity": "medium",
+      "relevance": "Triton/Gluon label",
+      "labels": [
+        "triton-nightly"
+      ],
+      "assignees": [
+        "vgokhale",
+        "rahulbatra85",
+        "azaidy",
+        "Boss2002n",
+        "brunomazzottiamd"
+      ],
+      "updatedAt": "2026-11-29T07:37:32Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "mi300x"
+      ]
+    },
+    {
+      "number": 7007,
+      "title": "[gfx950][MLA] FP8-Q persistent decode mla_a8w8_qh16_qseqlen{2,4} returns wrong, nondeterministic output",
+      "url": "https://github.com/ROCm/aiter/issues/7007",
+      "state": "OPEN",
+      "status": "open",
+      "family": "attention",
+      "severity": "high",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "shengnxu"
+      ],
+      "updatedAt": "2026-11-23T13:03:57Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx950",
+        "mi355x"
+      ]
+    },
+    {
+      "number": 6962,
+      "title": "[Issue]: flash_attn_triton_amd prefill: RDNA uses one config for every dtype and head dim; on gfx1101 head dim 64 (bf16/fp16) runs 1.16–1.32x faster with another",
+      "url": "https://github.com/ROCm/aiter/issues/6962",
+      "state": "OPEN",
+      "status": "open",
+      "family": "attention",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in title",
+      "labels": [],
+      "assignees": [
+        "micmelesse"
+      ],
+      "updatedAt": "2026-11-24T02:09:25Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx1101",
+        "gfx1100",
+        "gfx1151"
+      ]
+    },
+    {
+      "number": 6892,
+      "title": "[Issue]: fp8 mla_decode_fwd (mla_decode_stage1_asm_fwd) returns NaN / memory-faults on 512-wide (RoPE-free) MLA rows",
+      "url": "https://github.com/ROCm/aiter/issues/6892",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "attention",
+      "severity": "high",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "amd-sriram"
+      ],
+      "updatedAt": "2026-10-25T07:26:16Z",
+      "closedAt": "2026-10-25T07:26:16Z",
+      "prs": [],
+      "architectures": [
+        "mi355x",
+        "gfx950"
+      ]
+    },
+    {
+      "number": 6818,
+      "title": "Fixes from running agentic RL rollouts with SGLang on MI350X / MI355X",
+      "url": "https://github.com/ROCm/aiter/issues/6818",
+      "state": "OPEN",
+      "status": "open",
+      "family": "other",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "zufayu"
+      ],
+      "updatedAt": "2026-11-23T05:12:31Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "mi350x",
+        "mi355x",
+        "gfx950"
+      ]
+    },
+    {
+      "number": 6781,
+      "title": "Update model_shapes.json to reflect new and latest models' shapes/kernels",
+      "url": "https://github.com/ROCm/aiter/issues/6781",
+      "state": "OPEN",
+      "status": "open",
+      "family": "infrastructure",
+      "severity": "medium",
+      "relevance": "Triton/Gluon label",
+      "labels": [
+        "Triton/Gluon"
+      ],
+      "assignees": [
+        "rahulbatra85",
+        "azaidy"
+      ],
+      "updatedAt": "2026-10-21T18:51:36Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": []
+    },
+    {
+      "number": 6776,
+      "title": "remove nesting from config files",
+      "url": "https://github.com/ROCm/aiter/issues/6776",
+      "state": "OPEN",
+      "status": "open",
+      "family": "infrastructure",
+      "severity": "low",
+      "relevance": "Triton/Gluon label",
+      "labels": [
+        "Triton/Gluon"
+      ],
+      "assignees": [
+        "Boss2002n"
+      ],
+      "updatedAt": "2026-11-19T05:16:30Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": []
+    },
+    {
+      "number": 6775,
+      "title": "Automate the addition of new model shapes and kernels into model shapes json in benchmarks",
+      "url": "https://github.com/ROCm/aiter/issues/6775",
+      "state": "OPEN",
+      "status": "open",
+      "family": "infrastructure",
+      "severity": "medium",
+      "relevance": "Triton/Gluon label",
+      "labels": [
+        "Triton/Gluon"
+      ],
+      "assignees": [
+        "Boss2002n"
+      ],
+      "updatedAt": "2026-11-19T05:19:22Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": []
+    },
+    {
+      "number": 6774,
+      "title": "track Upstream vs Internal triton regressions",
+      "url": "https://github.com/ROCm/aiter/issues/6774",
+      "state": "OPEN",
+      "status": "open",
+      "family": "infrastructure",
+      "severity": "medium",
+      "relevance": "Triton/Gluon label",
+      "labels": [
+        "Triton/Gluon"
+      ],
+      "assignees": [
+        "Boss2002n"
+      ],
+      "updatedAt": "2026-11-19T05:19:21Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": []
+    },
+    {
+      "number": 6686,
+      "title": "[Feature]: `dynamic_mxfp4_quant(use_sr=True)` outside gfx950: Triton emulation of the stochastic E2M1 conversion",
+      "url": "https://github.com/ROCm/aiter/issues/6686",
+      "state": "OPEN",
+      "status": "open",
+      "family": "quantization",
+      "severity": "low",
+      "relevance": "Triton/Gluon in title",
+      "labels": [],
+      "assignees": [
+        "vgokhale"
+      ],
+      "updatedAt": "2026-11-23T13:03:59Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx950",
+        "gfx1250",
+        "gfx1101",
+        "gfx1150",
+        "gfx1151",
+        "gfx942"
+      ]
+    },
+    {
+      "number": 6685,
+      "title": "[Feature]: Add `arch_info.is_sw_emulated_fp4_avail()` for Triton MXFP4 on gfx11 GPUs without native FP4",
+      "url": "https://github.com/ROCm/aiter/issues/6685",
+      "state": "OPEN",
+      "status": "open",
+      "family": "infrastructure",
+      "severity": "low",
+      "relevance": "Triton/Gluon in title",
+      "labels": [],
+      "assignees": [
+        "Boss2002n"
+      ],
+      "updatedAt": "2026-11-19T05:19:28Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx950",
+        "gfx1250",
+        "gfx1150",
+        "gfx1151",
+        "gfx1101",
+        "gfx1100",
+        "gfx1102",
+        "gfx1103",
+        "gfx1200",
+        "gfx1201",
+        "gfx942"
+      ]
+    },
+    {
+      "number": 6667,
+      "title": "[Issue]: bench_conv2d.py: Torch column is near zero for MIOpen 3x3 convs on Windows: do_bench's 256 MiB cache clear triggers a HIP event-timing defect",
+      "url": "https://github.com/ROCm/aiter/issues/6667",
+      "state": "OPEN",
+      "status": "open",
+      "family": "sequence",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "Dewei-Wang-sh"
+      ],
+      "updatedAt": "2026-11-23T13:02:12Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx1101",
+        "gfx103",
+        "gfx120"
+      ]
+    },
+    {
+      "number": 6644,
+      "title": "[Feature] Mamba2 selective state update (SSU) kernel",
+      "url": "https://github.com/ROCm/aiter/issues/6644",
+      "state": "OPEN",
+      "status": "open",
+      "family": "sequence",
+      "severity": "low",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "zufayu"
+      ],
+      "updatedAt": "2026-11-23T13:03:59Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "mi355",
+        "gfx950",
+        "gfx942"
+      ]
+    },
+    {
+      "number": 6643,
+      "title": "[Feature] Non-gated ReLU² fused MoE for BF16 and FP8 weights",
+      "url": "https://github.com/ROCm/aiter/issues/6643",
+      "state": "OPEN",
+      "status": "open",
+      "family": "moe",
+      "severity": "low",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "demonsan"
+      ],
+      "updatedAt": "2026-11-27T07:42:54Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "mi355",
+        "gfx950",
+        "gfx942"
+      ]
+    },
+    {
+      "number": 6632,
+      "title": "[Triton] [GFX950] mxfp4 GEMM perf worse on preshuffled vs un-shuffled",
+      "url": "https://github.com/ROCm/aiter/issues/6632",
+      "state": "OPEN",
+      "status": "open",
+      "family": "gemm",
+      "severity": "medium",
+      "relevance": "Triton/Gluon label",
+      "labels": [
+        "Triton/Gluon"
+      ],
+      "assignees": [
+        "k50112113"
+      ],
+      "updatedAt": "2026-11-19T05:20:14Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx950"
+      ]
+    },
+    {
+      "number": 6596,
+      "title": "Replace the remaining hand-set checkAllclose tolerances once alignment and the measured error are known",
+      "url": "https://github.com/ROCm/aiter/issues/6596",
+      "state": "OPEN",
+      "status": "open",
+      "family": "attention",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "gyohuangxin",
+        "Dewei-Wang-sh"
+      ],
+      "updatedAt": "2026-11-19T06:27:39Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": []
+    },
+    {
+      "number": 6574,
+      "title": "RDNA3/RDNA4 (gfx1100, gfx1201) Triton-only test report: fused KDA decode works; two install/config issues",
+      "url": "https://github.com/ROCm/aiter/issues/6574",
+      "state": "OPEN",
+      "status": "open",
+      "family": "sequence",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in title",
+      "labels": [],
+      "assignees": [
+        "gyohuangxin",
+        "minmengdie"
+      ],
+      "updatedAt": "2026-11-23T13:02:12Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx1100",
+        "gfx1201",
+        "gfx950",
+        "gfx1250"
+      ]
+    },
+    {
+      "number": 6497,
+      "title": "Fix copilot reviews being too verbose.",
+      "url": "https://github.com/ROCm/aiter/issues/6497",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "other",
+      "severity": "medium",
+      "relevance": "Triton/Gluon label",
+      "labels": [
+        "Triton/Gluon"
+      ],
+      "assignees": [
+        "Boss2002n"
+      ],
+      "updatedAt": "2026-10-14T15:57:03Z",
+      "closedAt": "2026-10-14T15:57:03Z",
+      "prs": [],
+      "architectures": []
+    },
+    {
+      "number": 6489,
+      "title": "MLA prefill fails when query blocks exceed the HIP grid-y limit",
+      "url": "https://github.com/ROCm/aiter/issues/6489",
+      "state": "OPEN",
+      "status": "open",
+      "family": "attention",
+      "severity": "high",
+      "relevance": "Triton/Gluon label",
+      "labels": [
+        "Triton/Gluon"
+      ],
+      "assignees": [
+        "vgokhale",
+        "azaidy"
+      ],
+      "updatedAt": "2026-11-19T05:20:23Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx950",
+        "gfx1250"
+      ]
+    },
+    {
+      "number": 6449,
+      "title": "[Issue Report] qkv_to_padded_dense returns bfloat16 instead of preserving float32 in zero-padding path",
+      "url": "https://github.com/ROCm/aiter/issues/6449",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "attention",
+      "severity": "medium",
+      "relevance": "Triton/Gluon label",
+      "labels": [
+        "Triton/Gluon"
+      ],
+      "assignees": [
+        "azaidy"
+      ],
+      "updatedAt": "2026-10-13T21:55:13Z",
+      "closedAt": "2026-10-13T21:55:13Z",
+      "prs": [],
+      "architectures": []
+    },
+    {
+      "number": 6448,
+      "title": "[Triton/Gluon] Add validation for fused rmsnorm + add + rmsnorm kernel inputs",
+      "url": "https://github.com/ROCm/aiter/issues/6448",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "normalization",
+      "severity": "low",
+      "relevance": "Triton/Gluon label",
+      "labels": [
+        "Triton/Gluon"
+      ],
+      "assignees": [
+        "vgokhale"
+      ],
+      "updatedAt": "2026-10-13T13:40:40Z",
+      "closedAt": "2026-10-13T13:40:40Z",
+      "prs": [],
+      "architectures": []
+    },
+    {
+      "number": 6447,
+      "title": "[Bench] bench_mla: support documented --decode_qlen 0 default path",
+      "url": "https://github.com/ROCm/aiter/issues/6447",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "infrastructure",
+      "severity": "low",
+      "relevance": "Triton/Gluon label",
+      "labels": [
+        "Triton/Gluon"
+      ],
+      "assignees": [
+        "azaidy"
+      ],
+      "updatedAt": "2026-10-13T22:07:43Z",
+      "closedAt": "2026-10-13T22:07:43Z",
+      "prs": [],
+      "architectures": []
+    },
+    {
+      "number": 6402,
+      "title": "[gfx1250] BF16 GEMM: Triton gemm_a16w16 leaves the rows of C past byte 2^31 unwritten",
+      "url": "https://github.com/ROCm/aiter/issues/6402",
+      "state": "OPEN",
+      "status": "open",
+      "family": "gemm",
+      "severity": "high",
+      "relevance": "Triton/Gluon in title",
+      "labels": [],
+      "assignees": [
+        "yifehuan"
+      ],
+      "updatedAt": "2026-11-23T13:04:06Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx1250"
+      ]
+    },
+    {
+      "number": 6345,
+      "title": "[gfx1250] BF16 GEMM: shapes without a tuned entry go to Triton, which is slower than AITER's own FlyDSL kernel",
+      "url": "https://github.com/ROCm/aiter/issues/6345",
+      "state": "OPEN",
+      "status": "open",
+      "family": "gemm",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in title",
+      "labels": [],
+      "assignees": [
+        "coderfeli"
+      ],
+      "updatedAt": "2026-11-23T13:04:06Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx1250"
+      ]
+    },
+    {
+      "number": 6320,
+      "title": "[Issue]: Triton paged_attention_decode V2 double-counts and drops tokens when KV_BLK_SZ does not divide 1024",
+      "url": "https://github.com/ROCm/aiter/issues/6320",
+      "state": "OPEN",
+      "status": "open",
+      "family": "attention",
+      "severity": "high",
+      "relevance": "Triton/Gluon in title",
+      "labels": [],
+      "assignees": [
+        "Dewei-Wang-sh"
+      ],
+      "updatedAt": "2026-11-23T13:04:08Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx942"
+      ]
+    },
+    {
+      "number": 6319,
+      "title": "[Issue]: Triton paged_attention_decode returns wrong output for non-power-of-two KV block sizes",
+      "url": "https://github.com/ROCm/aiter/issues/6319",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "attention",
+      "severity": "high",
+      "relevance": "Triton/Gluon in title",
+      "labels": [],
+      "assignees": [],
+      "updatedAt": "2026-10-22T16:06:40Z",
+      "closedAt": "2026-10-22T16:06:40Z",
+      "prs": [],
+      "architectures": [
+        "gfx942"
+      ]
+    },
+    {
+      "number": 6318,
+      "title": "[Issue]: fused_qk_rope_cat_and_cache_mla skips and misplaces decode_q_pe_out / q_nope_zeros_out rows when num_decode_toks_for_zeros < B",
+      "url": "https://github.com/ROCm/aiter/issues/6318",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "rope",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [],
+      "updatedAt": "2026-10-13T18:46:36Z",
+      "closedAt": "2026-10-13T18:46:36Z",
+      "prs": [],
+      "architectures": [
+        "gfx1250",
+        "gfx942"
+      ]
+    },
+    {
+      "number": 6317,
+      "title": "[Issue]: topk_gating kernels never select the last num_experts % vec_size experts (latent)",
+      "url": "https://github.com/ROCm/aiter/issues/6317",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "moe",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [],
+      "updatedAt": "2026-10-26T02:23:50Z",
+      "closedAt": "2026-10-26T02:23:50Z",
+      "prs": [],
+      "architectures": [
+        "gfx942"
+      ]
+    },
+    {
+      "number": 6316,
+      "title": "[Issue]: sampling radix_topk_one_block_kernel ignores rowStarts in the radix passes and the renorm sum",
+      "url": "https://github.com/ROCm/aiter/issues/6316",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "moe",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "junhaha666"
+      ],
+      "updatedAt": "2026-11-26T14:10:29Z",
+      "closedAt": "2026-11-26T14:10:29Z",
+      "prs": [],
+      "architectures": [
+        "gfx942"
+      ]
+    },
+    {
+      "number": 6315,
+      "title": "[Issue]: fused_rearrange_sigmoid_gated_delta_rule with is_kda=True reads the wrong gate for tokens after the first",
+      "url": "https://github.com/ROCm/aiter/issues/6315",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "other",
+      "severity": "high",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [],
+      "updatedAt": "2026-10-15T03:31:11Z",
+      "closedAt": "2026-10-15T03:31:11Z",
+      "prs": [],
+      "architectures": [
+        "gfx942"
+      ]
+    },
+    {
+      "number": 6282,
+      "title": "[TRITON] Merging 2d/3d Unified Attention kernels for easy maintenance",
+      "url": "https://github.com/ROCm/aiter/issues/6282",
+      "state": "OPEN",
+      "status": "open",
+      "family": "attention",
+      "severity": "low",
+      "relevance": "Triton/Gluon label",
+      "labels": [
+        "Triton/Gluon"
+      ],
+      "assignees": [
+        "azaidy"
+      ],
+      "updatedAt": "2026-11-23T13:18:22Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx950"
+      ]
+    },
+    {
+      "number": 6281,
+      "title": "[TRITON] Handling speculative tokens natively in Unified Attention",
+      "url": "https://github.com/ROCm/aiter/issues/6281",
+      "state": "OPEN",
+      "status": "open",
+      "family": "attention",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in title",
+      "labels": [],
+      "assignees": [
+        "azaidy"
+      ],
+      "updatedAt": "2026-11-23T13:04:08Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": []
+    },
+    {
+      "number": 6280,
+      "title": "[TRITON] Unified Attention changes: main ticket",
+      "url": "https://github.com/ROCm/aiter/issues/6280",
+      "state": "OPEN",
+      "status": "open",
+      "family": "attention",
+      "severity": "critical",
+      "relevance": "Triton/Gluon label",
+      "labels": [
+        "Triton/Gluon"
+      ],
+      "assignees": [
+        "k50112113"
+      ],
+      "updatedAt": "2026-11-23T13:04:08Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": []
+    },
+    {
+      "number": 6249,
+      "title": "[gfx950] mha_batch_prefill_func bf16 head_dim 256 uses the generic gfx9 128x128 qr_ks_vs_async tile (~0.55 PFLOP/s); please add a gfx950 tile / trload pipeline",
+      "url": "https://github.com/ROCm/aiter/issues/6249",
+      "state": "OPEN",
+      "status": "open",
+      "family": "other",
+      "severity": "low",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "fangche123"
+      ],
+      "updatedAt": "2026-11-23T13:04:09Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx950",
+        "mi355x",
+        "mi355x",
+        "mi350x",
+        "mi350x",
+        "gfx942",
+        "gfx1250"
+      ]
+    },
+    {
+      "number": 6222,
+      "title": "[Issue]: `sage_quant` / `fav3_sage_wrapper_func`: wrong results and out-of-bounds writes for non-dense Q/K/V",
+      "url": "https://github.com/ROCm/aiter/issues/6222",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "quantization",
+      "severity": "critical",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [],
+      "updatedAt": "2026-10-13T22:27:34Z",
+      "closedAt": "2026-10-13T22:27:34Z",
+      "prs": [],
+      "architectures": [
+        "mi355x",
+        "gfx950",
+        "mi355x"
+      ]
+    },
+    {
+      "number": 6221,
+      "title": "[Gluon][gfx950] unified_attention: batches with max_seqlen_q > 1 (speculative-decode verify) take the 2d grid with no KV split, so decode slows with context; plain decode also slower than the Triton backend",
+      "url": "https://github.com/ROCm/aiter/issues/6221",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "attention",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in title",
+      "labels": [],
+      "assignees": [
+        "cagrikymk"
+      ],
+      "updatedAt": "2026-10-12T15:46:05Z",
+      "closedAt": "2026-10-12T15:46:05Z",
+      "prs": [],
+      "architectures": [
+        "gfx950",
+        "gfx942",
+        "mi355x"
+      ]
+    },
+    {
+      "number": 6187,
+      "title": "gfx950 FP8 attention forward (MHA v4 `fwd_hd128_fp8`, v3 `fwd_hd128_fp8_group`) occasionally returns different results for identical inputs",
+      "url": "https://github.com/ROCm/aiter/issues/6187",
+      "state": "OPEN",
+      "status": "open",
+      "family": "attention",
+      "severity": "high",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "shay-li77"
+      ],
+      "updatedAt": "2026-11-29T16:17:59Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx950",
+        "mi350x"
+      ]
+    },
+    {
+      "number": 6176,
+      "title": "[Triton/Gluon] dynamic_mxfp4_quant defaults to Gluon kernel using gl.amd.cdna4.scaled_downcast, breaks on older Triton (Kimi-K2.5 MXFP4 sglang CI)",
+      "url": "https://github.com/ROCm/aiter/issues/6176",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "quantization",
+      "severity": "high",
+      "relevance": "Triton/Gluon in title",
+      "labels": [],
+      "assignees": [
+        "vgokhale"
+      ],
+      "updatedAt": "2026-10-06T21:42:18Z",
+      "closedAt": "2026-10-06T21:41:23Z",
+      "prs": [],
+      "architectures": [
+        "gfx950",
+        "mi350x"
+      ]
+    },
+    {
+      "number": 6137,
+      "title": "[Bug] gfx942: v3 FP8 FMHA and Triton Sage drop softmax mass (constant-V output ≈ 0.42)",
+      "url": "https://github.com/ROCm/aiter/issues/6137",
+      "state": "OPEN",
+      "status": "open",
+      "family": "attention",
+      "severity": "high",
+      "relevance": "Triton/Gluon in title",
+      "labels": [],
+      "assignees": [
+        "amd-ruitang3"
+      ],
+      "updatedAt": "2026-11-23T13:04:09Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx942",
+        "mi300x",
+        "mi300",
+        "gfx950"
+      ]
+    },
+    {
+      "number": 6105,
+      "title": "[Triton/Gluon]: Update test and process so that all configs are tested",
+      "url": "https://github.com/ROCm/aiter/issues/6105",
+      "state": "OPEN",
+      "status": "open",
+      "family": "infrastructure",
+      "severity": "medium",
+      "relevance": "Triton/Gluon label",
+      "labels": [
+        "Triton/Gluon"
+      ],
+      "assignees": [
+        "Boss2002n"
+      ],
+      "updatedAt": "2026-11-23T13:04:09Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": []
+    },
+    {
+      "number": 6104,
+      "title": "[Triton/Gluon]: Re-design op Wrapper API",
+      "url": "https://github.com/ROCm/aiter/issues/6104",
+      "state": "OPEN",
+      "status": "open",
+      "family": "infrastructure",
+      "severity": "low",
+      "relevance": "Triton/Gluon label",
+      "labels": [
+        "Triton/Gluon"
+      ],
+      "assignees": [
+        "vgokhale",
+        "rahulbatra85"
+      ],
+      "updatedAt": "2026-10-02T18:28:57Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": []
+    },
+    {
+      "number": 6103,
+      "title": "[Documentation]: [Triton/Gluon] Update README.md and add a section on PR checklist for kernel developer",
+      "url": "https://github.com/ROCm/aiter/issues/6103",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "other",
+      "severity": "low",
+      "relevance": "Triton/Gluon label",
+      "labels": [
+        "Triton/Gluon"
+      ],
+      "assignees": [
+        "brunomazzottiamd"
+      ],
+      "updatedAt": "2026-10-14T19:16:10Z",
+      "closedAt": "2026-10-14T17:24:17Z",
+      "prs": [],
+      "architectures": []
+    },
+    {
+      "number": 6094,
+      "title": "[Issue]: fused_reduce_rms_fp8_group_quant masks inp2 columns with inp1's width",
+      "url": "https://github.com/ROCm/aiter/issues/6094",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "quantization",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [],
+      "updatedAt": "2026-10-07T17:34:42Z",
+      "closedAt": "2026-10-07T17:34:42Z",
+      "prs": [],
+      "architectures": [
+        "gfx942"
+      ]
+    },
+    {
+      "number": 6093,
+      "title": "[Issue]: Triton topk returns repeated / out-of-range indices and NaN for rows containing -inf",
+      "url": "https://github.com/ROCm/aiter/issues/6093",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "moe",
+      "severity": "high",
+      "relevance": "Triton/Gluon in title",
+      "labels": [],
+      "assignees": [],
+      "updatedAt": "2026-10-19T21:47:52Z",
+      "closedAt": "2026-10-19T21:47:52Z",
+      "prs": [],
+      "architectures": [
+        "gfx942"
+      ]
+    },
+    {
+      "number": 6072,
+      "title": "[Bug] moe_gemm_a16w4 gfx950 Gluon kernel fails to compile when indices are upcast to int64 (buffer_load_to_shared needs int32 offsets)",
+      "url": "https://github.com/ROCm/aiter/issues/6072",
+      "state": "OPEN",
+      "status": "open",
+      "family": "moe",
+      "severity": "high",
+      "relevance": "Triton/Gluon in title",
+      "labels": [],
+      "assignees": [
+        "rahulbatra85",
+        "azaidy"
+      ],
+      "updatedAt": "2026-10-02T00:10:31Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx950",
+        "mi350x"
+      ]
+    },
+    {
+      "number": 6023,
+      "title": "DSV4.1 Flash Optimization",
+      "url": "https://github.com/ROCm/aiter/issues/6023",
+      "state": "OPEN",
+      "status": "open",
+      "family": "other",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "fangche123"
+      ],
+      "updatedAt": "2026-11-23T13:18:38Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": []
+    },
+    {
+      "number": 6021,
+      "title": "Create Triton kernel backup for `paged_mxfp4_mqa_logits` operator",
+      "url": "https://github.com/ROCm/aiter/issues/6021",
+      "state": "OPEN",
+      "status": "open",
+      "family": "attention",
+      "severity": "low",
+      "relevance": "Triton/Gluon in title",
+      "labels": [],
+      "assignees": [
+        "vgokhale"
+      ],
+      "updatedAt": "2026-11-23T13:04:10Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx950",
+        "gfx1250",
+        "gfx942"
+      ]
+    },
+    {
+      "number": 6014,
+      "title": "[Feature]: Create a Perf CI",
+      "url": "https://github.com/ROCm/aiter/issues/6014",
+      "state": "OPEN",
+      "status": "open",
+      "family": "infrastructure",
+      "severity": "low",
+      "relevance": "Triton/Gluon label",
+      "labels": [
+        "Triton/Gluon"
+      ],
+      "assignees": [
+        "Boss2002n"
+      ],
+      "updatedAt": "2026-09-30T17:08:28Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": []
+    },
+    {
+      "number": 6008,
+      "title": "move gluon kernels into proper Dirs",
+      "url": "https://github.com/ROCm/aiter/issues/6008",
+      "state": "OPEN",
+      "status": "open",
+      "family": "rope",
+      "severity": "low",
+      "relevance": "Triton/Gluon label",
+      "labels": [
+        "Triton/Gluon"
+      ],
+      "assignees": [
+        "vgokhale"
+      ],
+      "updatedAt": "2026-09-30T15:51:32Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": []
+    },
+    {
+      "number": 5990,
+      "title": "[gfx950][Triton/Gluon] Unified attention: scf.for i64/i32 loop-carried type mismatch breaks CUDA-graph capture",
+      "url": "https://github.com/ROCm/aiter/issues/5990",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "attention",
+      "severity": "high",
+      "relevance": "Triton/Gluon label",
+      "labels": [
+        "bug",
+        "Triton/Gluon"
+      ],
+      "assignees": [
+        "cagrikymk"
+      ],
+      "updatedAt": "2026-09-30T20:12:06Z",
+      "closedAt": "2026-09-30T20:12:06Z",
+      "prs": [],
+      "architectures": [
+        "gfx950",
+        "mi355x",
+        "gfx942"
+      ]
+    },
+    {
+      "number": 5976,
+      "title": "[Issue]: gfx950 FlyDSL BF16 GEMM (`gemm_a16w16`) reduces split-K / slice-K partial sums in BF16: ~6% of outputs deviate ≥2 ULP from an FP32-accumulation reference at small M",
+      "url": "https://github.com/ROCm/aiter/issues/5976",
+      "state": "OPEN",
+      "status": "open",
+      "family": "gemm",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "coderfeli"
+      ],
+      "updatedAt": "2026-11-23T13:04:10Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx950",
+        "mi355x"
+      ]
+    },
+    {
+      "number": 5959,
+      "title": "[Issue]: AITER_TRITON_ONLY leaves `aiter.dtypes` unbound, silently disabling `aiter.ops.triton.quant`",
+      "url": "https://github.com/ROCm/aiter/issues/5959",
+      "state": "OPEN",
+      "status": "open",
+      "family": "quantization",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in title",
+      "labels": [],
+      "assignees": [
+        "Boss2002n"
+      ],
+      "updatedAt": "2026-11-19T05:09:00Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx1101"
+      ]
+    },
+    {
+      "number": 5946,
+      "title": "[Task]: Tune DSr1 GEMMs on gfx1250",
+      "url": "https://github.com/ROCm/aiter/issues/5946",
+      "state": "OPEN",
+      "status": "open",
+      "family": "gemm",
+      "severity": "medium",
+      "relevance": "Triton/Gluon label",
+      "labels": [
+        "Triton/Gluon"
+      ],
+      "assignees": [
+        "Boss2002n"
+      ],
+      "updatedAt": "2026-09-29T13:37:37Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx1250"
+      ]
+    },
+    {
+      "number": 5931,
+      "title": "[Issue]: [Bugfix][ROCm] Force Triton MXFP4 for 96-row ASM scale tiles",
+      "url": "https://github.com/ROCm/aiter/issues/5931",
+      "state": "OPEN",
+      "status": "open",
+      "family": "other",
+      "severity": "high",
+      "relevance": "Triton/Gluon in title",
+      "labels": [],
+      "assignees": [
+        "Boss2002n"
+      ],
+      "updatedAt": "2026-11-19T05:20:37Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "mi355x",
+        "gfx950"
+      ]
+    },
+    {
+      "number": 5916,
+      "title": "[Feature]: Centralized MXFP8 (E4M3 + E8M0 1x32) dense GEMM support",
+      "url": "https://github.com/ROCm/aiter/issues/5916",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "gemm",
+      "severity": "low",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [],
+      "updatedAt": "2026-10-27T13:21:45Z",
+      "closedAt": "2026-10-27T13:21:45Z",
+      "prs": [],
+      "architectures": [
+        "gfx950",
+        "gfx1250",
+        "mi355x"
+      ]
+    },
+    {
+      "number": 5892,
+      "title": "[CI][gfx950] Execute pytest regressions in standard shards and detect missing test coverage",
+      "url": "https://github.com/ROCm/aiter/issues/5892",
+      "state": "OPEN",
+      "status": "open",
+      "family": "infrastructure",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "zufayu",
+        "gyohuangxin"
+      ],
+      "updatedAt": "2026-11-24T03:01:24Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx950",
+        "gfx1250",
+        "gfx942"
+      ]
+    },
+    {
+      "number": 5889,
+      "title": "[Issue]: [Triton][Conv2D] conv2d raises under torch.inference_mode(): _pack_cache_key reads w._version",
+      "url": "https://github.com/ROCm/aiter/issues/5889",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "sequence",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in title",
+      "labels": [],
+      "assignees": [
+        "saeid-rostami"
+      ],
+      "updatedAt": "2026-10-05T16:56:08Z",
+      "closedAt": "2026-10-05T16:56:08Z",
+      "prs": [],
+      "architectures": [
+        "gfx1101",
+        "gfx1100"
+      ]
+    },
+    {
+      "number": 5888,
+      "title": "[Bug] moe_gemm_a16w4 gfx950 Gluon backend AttributeError: get_scaled_upcast_fp4_scale_layout missing (v0.1.23 regression, #5355)",
+      "url": "https://github.com/ROCm/aiter/issues/5888",
+      "state": "OPEN",
+      "status": "open",
+      "family": "moe",
+      "severity": "high",
+      "relevance": "Triton/Gluon in title",
+      "labels": [],
+      "assignees": [
+        "Dewei-Wang-sh"
+      ],
+      "updatedAt": "2026-11-23T13:04:11Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx950",
+        "gfx1250",
+        "mi355"
+      ]
+    },
+    {
+      "number": 5829,
+      "title": "[Perf] pa_decode_sparse (gfx950): split-K reduce costs ~0.35 µs/split and loses to vLLM's Triton decode at low concurrency",
+      "url": "https://github.com/ROCm/aiter/issues/5829",
+      "state": "OPEN",
+      "status": "open",
+      "family": "attention",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in title",
+      "labels": [],
+      "assignees": [
+        "minmengdie"
+      ],
+      "updatedAt": "2026-11-23T13:04:18Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx950",
+        "mi355x"
+      ]
+    },
+    {
+      "number": 5826,
+      "title": "[Issue]: bf16 MLA decode on gfx942 reads the wrong KV past 4 GiB from ptr_KV",
+      "url": "https://github.com/ROCm/aiter/issues/5826",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "attention",
+      "severity": "high",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [],
+      "updatedAt": "2026-10-10T01:51:29Z",
+      "closedAt": "2026-10-10T01:51:29Z",
+      "prs": [],
+      "architectures": [
+        "gfx942",
+        "gfx950"
+      ]
+    },
+    {
+      "number": 5806,
+      "title": "[Feature]:  Run all kernels on gfx1250 to ensure no regressions/failures",
+      "url": "https://github.com/ROCm/aiter/issues/5806",
+      "state": "OPEN",
+      "status": "open",
+      "family": "other",
+      "severity": "low",
+      "relevance": "Triton/Gluon label",
+      "labels": [
+        "Triton/Gluon"
+      ],
+      "assignees": [
+        "vgokhale"
+      ],
+      "updatedAt": "2026-09-24T02:42:59Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx1250"
+      ]
+    },
+    {
+      "number": 5791,
+      "title": "[Feature]: Op_test Structure",
+      "url": "https://github.com/ROCm/aiter/issues/5791",
+      "state": "OPEN",
+      "status": "open",
+      "family": "infrastructure",
+      "severity": "low",
+      "relevance": "Triton/Gluon label",
+      "labels": [
+        "Triton/Gluon"
+      ],
+      "assignees": [
+        "gyohuangxin",
+        "Boss2002n"
+      ],
+      "updatedAt": "2026-11-19T05:20:53Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": []
+    },
+    {
+      "number": 5781,
+      "title": "[Issue]: bf16 GEMM asm kernels crash with GPU memory access fault on skinny M=1 shapes (gfx950)",
+      "url": "https://github.com/ROCm/aiter/issues/5781",
+      "state": "OPEN",
+      "status": "open",
+      "family": "gemm",
+      "severity": "critical",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "demonsan"
+      ],
+      "updatedAt": "2026-11-27T14:18:50Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx950",
+        "mi350x"
+      ]
+    },
+    {
+      "number": 5777,
+      "title": "[Triton/Gluon] Productize FMHA kernels in GFX950 Gluon Tutorial",
+      "url": "https://github.com/ROCm/aiter/issues/5777",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "attention",
+      "severity": "medium",
+      "relevance": "Triton/Gluon label",
+      "labels": [
+        "Triton/Gluon"
+      ],
+      "assignees": [
+        "leonling-ll"
+      ],
+      "updatedAt": "2026-11-23T05:43:58Z",
+      "closedAt": "2026-11-23T05:43:49Z",
+      "prs": [],
+      "architectures": [
+        "gfx950",
+        "gfx950"
+      ]
+    },
+    {
+      "number": 5766,
+      "title": "[MoE][Build] Multi-arch `GPU_ARCHS=gfx942;gfx950` bakes the gfx950 instance table into 13 prebuilt `moe_ck2stages` modules, so gfx942 rejects `inter_dim=384` (breaks Qwen3-30B-A3B at TP2 under vLLM)",
+      "url": "https://github.com/ROCm/aiter/issues/5766",
+      "state": "OPEN",
+      "status": "open",
+      "family": "moe",
+      "severity": "high",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "yifehuan"
+      ],
+      "updatedAt": "2026-11-23T13:04:21Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx942",
+        "gfx950",
+        "mi300x",
+        "gfx1201"
+      ]
+    },
+    {
+      "number": 5738,
+      "title": "[Gluon] bf16 attention",
+      "url": "https://github.com/ROCm/aiter/issues/5738",
+      "state": "OPEN",
+      "status": "open",
+      "family": "attention",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in title",
+      "labels": [],
+      "assignees": [
+        "azaidy"
+      ],
+      "updatedAt": "2026-11-23T13:18:56Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": []
+    },
+    {
+      "number": 5696,
+      "title": "Consolidate gfx942 unified-attention tuning for Gemma-4 (prefill #5650 + decode #5664/#5675)",
+      "url": "https://github.com/ROCm/aiter/issues/5696",
+      "state": "OPEN",
+      "status": "open",
+      "family": "attention",
+      "severity": "low",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "micmelesse"
+      ],
+      "updatedAt": "2026-11-24T02:10:11Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx942",
+        "gfx950",
+        "gfx1201",
+        "gfx1151"
+      ]
+    },
+    {
+      "number": 5683,
+      "title": "gemma-4-12B on gfx1201: ROCM_AITER_UNIFIED_ATTN is 4.65x faster at prefill than TRITON_ATTN (A/B on rocm/vllm:latest + aiter main)",
+      "url": "https://github.com/ROCm/aiter/issues/5683",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "gemm",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in title",
+      "labels": [],
+      "assignees": [
+        "yifehuan"
+      ],
+      "updatedAt": "2026-11-24T03:53:17Z",
+      "closedAt": "2026-11-24T03:53:17Z",
+      "prs": [],
+      "architectures": [
+        "gfx1201",
+        "gfx1151"
+      ]
+    },
+    {
+      "number": 5673,
+      "title": "gfx942: head_size>=512 decode over-segments the KV split at low/mid batch (NUM_SEGMENTS ~2x optimum)",
+      "url": "https://github.com/ROCm/aiter/issues/5673",
+      "state": "OPEN",
+      "status": "open",
+      "family": "other",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "micmelesse"
+      ],
+      "updatedAt": "2026-11-24T02:10:21Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx942"
+      ]
+    },
+    {
+      "number": 5662,
+      "title": "bench_unified_attention.py: throughput/bandwidth metrics ignore sliding_window (inflated, above-roofline numbers)",
+      "url": "https://github.com/ROCm/aiter/issues/5662",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "attention",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "mpashkovskii"
+      ],
+      "updatedAt": "2026-10-01T15:21:21Z",
+      "closedAt": "2026-10-01T15:21:21Z",
+      "prs": [],
+      "architectures": [
+        "gfx942"
+      ]
+    },
+    {
+      "number": 5661,
+      "title": "bench_unified_attention.py: fp8 KV -test reference is mis-scaled (false correctness failures)",
+      "url": "https://github.com/ROCm/aiter/issues/5661",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "attention",
+      "severity": "high",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "mpashkovskii"
+      ],
+      "updatedAt": "2026-10-01T15:19:04Z",
+      "closedAt": "2026-10-01T15:19:04Z",
+      "prs": [],
+      "architectures": [
+        "gfx942"
+      ]
+    },
+    {
+      "number": 5611,
+      "title": "[Issue]: Flash Attention -Triton / MI35X (1GPU) CI fails during building docker image",
+      "url": "https://github.com/ROCm/aiter/issues/5611",
+      "state": "OPEN",
+      "status": "open",
+      "family": "attention",
+      "severity": "high",
+      "relevance": "Triton/Gluon in title",
+      "labels": [],
+      "assignees": [
+        "gyohuangxin",
+        "minmengdie"
+      ],
+      "updatedAt": "2026-09-19T21:46:59Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx1100"
+      ]
+    },
+    {
+      "number": 5553,
+      "title": "Add fused MXFP4 dequantize-transpose-H16 requantization",
+      "url": "https://github.com/ROCm/aiter/issues/5553",
+      "state": "OPEN",
+      "status": "open",
+      "family": "quantization",
+      "severity": "low",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "azaidy"
+      ],
+      "updatedAt": "2026-11-23T13:04:19Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": []
+    },
+    {
+      "number": 5552,
+      "title": "Add fused dual-layout H16 MXFP4 quantization",
+      "url": "https://github.com/ROCm/aiter/issues/5552",
+      "state": "OPEN",
+      "status": "open",
+      "family": "quantization",
+      "severity": "low",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "k50112113"
+      ],
+      "updatedAt": "2026-11-23T13:04:18Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx950"
+      ]
+    },
+    {
+      "number": 5547,
+      "title": "Add 32x32 block-scaled MXFP4 quantization",
+      "url": "https://github.com/ROCm/aiter/issues/5547",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "quantization",
+      "severity": "high",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [],
+      "updatedAt": "2026-09-23T08:11:58Z",
+      "closedAt": "2026-09-23T08:11:58Z",
+      "prs": [],
+      "architectures": []
+    },
+    {
+      "number": 5541,
+      "title": "Add fused SiLU-and-multiply backward kernel",
+      "url": "https://github.com/ROCm/aiter/issues/5541",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "other",
+      "severity": "low",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [],
+      "updatedAt": "2026-09-30T18:32:13Z",
+      "closedAt": "2026-09-30T18:32:13Z",
+      "prs": [],
+      "architectures": [
+        "gfx942",
+        "gfx950"
+      ]
+    },
+    {
+      "number": 5537,
+      "title": "Add packed FP4 logical transpose",
+      "url": "https://github.com/ROCm/aiter/issues/5537",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "other",
+      "severity": "low",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [],
+      "updatedAt": "2026-09-25T15:27:42Z",
+      "closedAt": "2026-09-25T15:27:42Z",
+      "prs": [],
+      "architectures": []
+    },
+    {
+      "number": 5512,
+      "title": "[ROCm] GLM-5.3-Flash kpool indexer: GPU memory-access fault at max_num_batched_tokens=16384 (crash-loops production MI350 pods)",
+      "url": "https://github.com/ROCm/aiter/issues/5512",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "other",
+      "severity": "critical",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [],
+      "updatedAt": "2026-09-18T16:48:25Z",
+      "closedAt": "2026-09-18T16:48:14Z",
+      "prs": [],
+      "architectures": [
+        "mi350",
+        "mi350x",
+        "gfx950"
+      ]
+    },
+    {
+      "number": 5477,
+      "title": "gfx950 paged MQA logits: next_n spends the tile on program count, leaving the kernel's own M-efficiency curve unused (M=32 vs 1.53x at M=128)",
+      "url": "https://github.com/ROCm/aiter/issues/5477",
+      "state": "OPEN",
+      "status": "open",
+      "family": "attention",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "Boss2002n"
+      ],
+      "updatedAt": "2026-11-23T13:04:22Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx950",
+        "mi355x"
+      ]
+    },
+    {
+      "number": 5418,
+      "title": "[Issue]: DeepSeek R1 MXFP4 core dumps due to compiler hazard after #5061 (0200ada1a)",
+      "url": "https://github.com/ROCm/aiter/issues/5418",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "infrastructure",
+      "severity": "high",
+      "relevance": "Triton/Gluon label",
+      "labels": [
+        "bug",
+        "Triton/Gluon"
+      ],
+      "assignees": [
+        "Boss2002n"
+      ],
+      "updatedAt": "2026-09-24T17:05:37Z",
+      "closedAt": "2026-09-24T17:05:37Z",
+      "prs": [],
+      "architectures": [
+        "gfx1250"
+      ]
+    },
+    {
+      "number": 5407,
+      "title": "[Issue]: arch_info fails to import with no GPU present, and blames JAX for it",
+      "url": "https://github.com/ROCm/aiter/issues/5407",
+      "state": "OPEN",
+      "status": "open",
+      "family": "infrastructure",
+      "severity": "high",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "vgokhale"
+      ],
+      "updatedAt": "2026-11-23T13:04:19Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx950"
+      ]
+    },
+    {
+      "number": 5344,
+      "title": "`get_num_xcds()` is hard-coded to 8 everywhere",
+      "url": "https://github.com/ROCm/aiter/issues/5344",
+      "state": "OPEN",
+      "status": "open",
+      "family": "other",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "Dewei-Wang-sh"
+      ],
+      "updatedAt": "2026-11-19T06:27:17Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": []
+    },
+    {
+      "number": 5298,
+      "title": "deepgemm_fp8_paged_mqa_logits crashes with SIGFPE for ChunkK=64 on gfx950",
+      "url": "https://github.com/ROCm/aiter/issues/5298",
+      "state": "OPEN",
+      "status": "open",
+      "family": "attention",
+      "severity": "high",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "azaidy"
+      ],
+      "updatedAt": "2026-11-23T13:04:20Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx950",
+        "mi355x",
+        "gfx1250"
+      ]
+    },
+    {
+      "number": 5293,
+      "title": "[Perf] pa_decode_sparse: BLOCK_K=64 is suboptimal above the CU count — up to +43 % on gfx950 with a load-dependent choice",
+      "url": "https://github.com/ROCm/aiter/issues/5293",
+      "state": "OPEN",
+      "status": "open",
+      "family": "attention",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "fsx950223",
+        "Boss2002n"
+      ],
+      "updatedAt": "2026-11-26T05:09:27Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx950",
+        "mi355x"
+      ]
+    },
+    {
+      "number": 5286,
+      "title": "[Issue]: gemm_a8w8_blockscale (Triton) returns NaN when K/NUM_KSPLIT is not a multiple of BLOCK_SIZE_K (gfx1201 DEFAULT config, K=12800 -> vLLM garbage on R9700)",
+      "url": "https://github.com/ROCm/aiter/issues/5286",
+      "state": "OPEN",
+      "status": "open",
+      "family": "gemm",
+      "severity": "high",
+      "relevance": "Triton/Gluon in title",
+      "labels": [],
+      "assignees": [
+        "k50112113",
+        "Boss2002n"
+      ],
+      "updatedAt": "2026-11-19T05:20:21Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx1201"
+      ]
+    },
+    {
+      "number": 5243,
+      "title": "[Perf] 0.1.21 slower than 0.1.19 for GLM-5.3 MXFP4 on gfx950 (−18 % prefill, −10 % throughput); FlyDSL MoE tuning?",
+      "url": "https://github.com/ROCm/aiter/issues/5243",
+      "state": "OPEN",
+      "status": "open",
+      "family": "moe",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "coderfeli"
+      ],
+      "updatedAt": "2026-11-23T13:04:18Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx950",
+        "mi355x"
+      ]
+    },
+    {
+      "number": 5229,
+      "title": "[Issue]: gfx1201 (R9700) — Triton unified_attention overflows RDNA's LDS budget, and the ROCm 10.0 vLLM container ships no gfx1201 code objects",
+      "url": "https://github.com/ROCm/aiter/issues/5229",
+      "state": "OPEN",
+      "status": "open",
+      "family": "attention",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in title",
+      "labels": [],
+      "assignees": [
+        "hanchi-gao"
+      ],
+      "updatedAt": "2026-11-26T10:53:08Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx1201",
+        "gfx942",
+        "gfx950",
+        "gfx1200",
+        "gfx1250"
+      ]
+    },
+    {
+      "number": 5161,
+      "title": "[gfx950] Request: port the fmha_fwd_with_sink asm family (currently gfx1250-gated) — d64+sinks prefill has no asm path on MI350X/MI355X",
+      "url": "https://github.com/ROCm/aiter/issues/5161",
+      "state": "OPEN",
+      "status": "open",
+      "family": "attention",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "kaiyang-1"
+      ],
+      "updatedAt": "2026-11-23T13:04:28Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx950",
+        "gfx1250",
+        "mi350x",
+        "mi355x"
+      ]
+    },
+    {
+      "number": 5133,
+      "title": "[CI] op_tests are always run as scripts, so 141 pytest test functions never execute",
+      "url": "https://github.com/ROCm/aiter/issues/5133",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "infrastructure",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "gyohuangxin"
+      ],
+      "updatedAt": "2026-09-03T07:19:15Z",
+      "closedAt": "2026-09-03T07:19:15Z",
+      "prs": [],
+      "architectures": [
+        "gfx1250"
+      ]
+    },
+    {
+      "number": 5119,
+      "title": "[Gluon MLA][gfx950] FP8 bh16bn128 faults when a KV split reaches 3+ pipeline iterations",
+      "url": "https://github.com/ROCm/aiter/issues/5119",
+      "state": "OPEN",
+      "status": "open",
+      "family": "attention",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in title",
+      "labels": [],
+      "assignees": [
+        "Boss2002n"
+      ],
+      "updatedAt": "2026-11-23T13:04:28Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx950"
+      ]
+    },
+    {
+      "number": 5114,
+      "title": "[gfx950] fp8_mqa_logits: the >=2 GiB gl.store fallback fails to compile and aborts the process",
+      "url": "https://github.com/ROCm/aiter/issues/5114",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "attention",
+      "severity": "high",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [],
+      "updatedAt": "2026-11-03T05:54:07Z",
+      "closedAt": "2026-11-03T05:54:07Z",
+      "prs": [],
+      "architectures": [
+        "gfx950",
+        "mi355x"
+      ]
+    },
+    {
+      "number": 5108,
+      "title": "[Bug] GLM-5.3-Flash not run-to-run reproducible at temperature=0 on gfx950 above ~25k tokens — 15 causes eliminated, pattern matches #3261 / rocm-libraries#8639",
+      "url": "https://github.com/ROCm/aiter/issues/5108",
+      "state": "OPEN",
+      "status": "open",
+      "family": "other",
+      "severity": "high",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "amd-ruitang3"
+      ],
+      "updatedAt": "2026-11-19T06:26:17Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx950",
+        "mi350x"
+      ]
+    },
+    {
+      "number": 5049,
+      "title": "[Bug] fused MoE GPU-faults on GLM-5.3-Flash 288-expert/top-8 shape (gfx950, no tuned config)",
+      "url": "https://github.com/ROCm/aiter/issues/5049",
+      "state": "OPEN",
+      "status": "open",
+      "family": "moe",
+      "severity": "critical",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "yzhou103"
+      ],
+      "updatedAt": "2026-11-23T13:04:29Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx950",
+        "mi350x",
+        "mi300x",
+        "mi355x"
+      ]
+    },
+    {
+      "number": 5030,
+      "title": "[RFC]: Let a failed `checkAllclose` fail the test",
+      "url": "https://github.com/ROCm/aiter/issues/5030",
+      "state": "OPEN",
+      "status": "open",
+      "family": "infrastructure",
+      "severity": "high",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "zufayu",
+        "gyohuangxin"
+      ],
+      "updatedAt": "2026-11-19T06:26:47Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "mi300x"
+      ]
+    },
+    {
+      "number": 5000,
+      "title": "[Test] Expand FP8 MHA harness coverage beyond 128x128",
+      "url": "https://github.com/ROCm/aiter/issues/5000",
+      "state": "OPEN",
+      "status": "open",
+      "family": "attention",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "kaiyang-1"
+      ],
+      "updatedAt": "2026-11-23T13:04:31Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "mi300x",
+        "gfx950",
+        "gfx942"
+      ]
+    },
+    {
+      "number": 4987,
+      "title": "# [gfx1250] FlyDSL MoE heuristic-fallback kernel fails to lower: `LLVM ERROR: Do not know how to expand this operator's operand!` (`raw.ptr.buffer.load.lds`)",
+      "url": "https://github.com/ROCm/aiter/issues/4987",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "moe",
+      "severity": "high",
+      "relevance": "Triton/Gluon in body",
+      "labels": [
+        "bug",
+        "High Priority"
+      ],
+      "assignees": [
+        "coderfeli",
+        "lalala-sh"
+      ],
+      "updatedAt": "2026-08-27T02:44:01Z",
+      "closedAt": "2026-08-27T02:44:01Z",
+      "prs": [],
+      "architectures": [
+        "gfx1250"
+      ]
+    },
+    {
+      "number": 4986,
+      "title": "[Issue]: No guard for gfx1250 in flydsl_moe_stage1 when running DeepSeek-V4-Flash with SGLang",
+      "url": "https://github.com/ROCm/aiter/issues/4986",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "moe",
+      "severity": "high",
+      "relevance": "Triton/Gluon in body",
+      "labels": [
+        "High Priority"
+      ],
+      "assignees": [
+        "coderfeli",
+        "lalala-sh"
+      ],
+      "updatedAt": "2026-08-27T02:42:34Z",
+      "closedAt": "2026-08-27T02:42:34Z",
+      "prs": [],
+      "architectures": [
+        "gfx1250"
+      ]
+    },
+    {
+      "number": 4867,
+      "title": "[Triton] gemm_afp4wfp4 preshuffle split-K OOB (GPU memory fault) on gfx950 for M=32/N=8192/K=8192 (regressed by #4630)",
+      "url": "https://github.com/ROCm/aiter/issues/4867",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "gemm",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in title",
+      "labels": [],
+      "assignees": [
+        "Boss2002n"
+      ],
+      "updatedAt": "2026-08-21T14:04:21Z",
+      "closedAt": "2026-08-21T14:04:21Z",
+      "prs": [],
+      "architectures": [
+        "gfx950",
+        "mi355x"
+      ]
+    },
+    {
+      "number": 4831,
+      "title": "[Feature] gfx942 (CDNA3/MI300X) support — or fail-fast at selection time — for `mla_gluon` MLA decode and the `fp8_ds_mla` quant-insert path",
+      "url": "https://github.com/ROCm/aiter/issues/4831",
+      "state": "OPEN",
+      "status": "open",
+      "family": "attention",
+      "severity": "high",
+      "relevance": "Triton/Gluon in title",
+      "labels": [],
+      "assignees": [
+        "vgokhale",
+        "minmengdie"
+      ],
+      "updatedAt": "2026-11-23T09:09:14Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx942",
+        "mi300x",
+        "gfx950"
+      ]
+    },
+    {
+      "number": 4799,
+      "title": "[Bug] Interrupted JIT codegen can leave and persistently reuse an incomplete CK MHA cache",
+      "url": "https://github.com/ROCm/aiter/issues/4799",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "attention",
+      "severity": "high",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [],
+      "updatedAt": "2026-09-10T06:57:00Z",
+      "closedAt": "2026-09-10T06:57:00Z",
+      "prs": [],
+      "architectures": [
+        "gfx942"
+      ]
+    },
+    {
+      "number": 4765,
+      "title": "Triton RoPE kernel precision issue: ~15k ULP error vs reference implementation",
+      "url": "https://github.com/ROCm/aiter/issues/4765",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "rope",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in title",
+      "labels": [],
+      "assignees": [
+        "vgokhale"
+      ],
+      "updatedAt": "2026-08-19T02:19:59Z",
+      "closedAt": "2026-08-19T02:19:59Z",
+      "prs": [],
+      "architectures": [
+        "mi300",
+        "mi355"
+      ]
+    },
+    {
+      "number": 4667,
+      "title": "[GFX950][GLUON] Sparse-MLA decode path breaks generation accuracy under DP-attention (NaN in the KV cache, propagated not masked)",
+      "url": "https://github.com/ROCm/aiter/issues/4667",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "attention",
+      "severity": "high",
+      "relevance": "Triton/Gluon in title",
+      "labels": [],
+      "assignees": [],
+      "updatedAt": "2026-08-28T00:17:25Z",
+      "closedAt": "2026-08-28T00:17:25Z",
+      "prs": [],
+      "architectures": [
+        "gfx950",
+        "gfx950",
+        "mi355x"
+      ]
+    },
+    {
+      "number": 4665,
+      "title": "[Perf][gfx950] Validate SGLang Kimi-K3 TP8 BF16 GEMM coverage on MI350X; conditionally tune one FlyDSL row",
+      "url": "https://github.com/ROCm/aiter/issues/4665",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "gemm",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "demonsan"
+      ],
+      "updatedAt": "2026-11-27T06:28:41Z",
+      "closedAt": "2026-11-27T06:28:44Z",
+      "prs": [],
+      "architectures": [
+        "gfx950",
+        "mi350x",
+        "mi350x",
+        "mi355x"
+      ]
+    },
+    {
+      "number": 4604,
+      "title": "gfx1100 (RDNA3, W7900) works via Triton path but vLLM integration never enables it — confirm roadmap status",
+      "url": "https://github.com/ROCm/aiter/issues/4604",
+      "state": "OPEN",
+      "status": "open",
+      "family": "infrastructure",
+      "severity": "low",
+      "relevance": "Triton/Gluon in title",
+      "labels": [],
+      "assignees": [
+        "vgokhale"
+      ],
+      "updatedAt": "2026-11-23T13:04:38Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx1100",
+        "gfx1201"
+      ]
+    },
+    {
+      "number": 4541,
+      "title": "[Kimi-K3 MLA TP8] MLA performance",
+      "url": "https://github.com/ROCm/aiter/issues/4541",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "attention",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "kaiyang-1"
+      ],
+      "updatedAt": "2026-11-23T13:06:22Z",
+      "closedAt": "2026-11-19T05:27:32Z",
+      "prs": [],
+      "architectures": [
+        "mi355x",
+        "gfx950"
+      ]
+    },
+    {
+      "number": 4492,
+      "title": "[Issue]: AITER fused MoE is not usable on gfx1201/R9700S: no gfx1201 dispatch entry and `fmoe_g1u1` finds no suitable kernel",
+      "url": "https://github.com/ROCm/aiter/issues/4492",
+      "state": "OPEN",
+      "status": "open",
+      "family": "moe",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "yzhou103"
+      ],
+      "updatedAt": "2026-11-23T13:04:39Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx1201",
+        "gfx942",
+        "gfx950"
+      ]
+    },
+    {
+      "number": 4490,
+      "title": "mla_gluon: page table has no >2GB addressing fallback, and global_load fallbacks are unmasked",
+      "url": "https://github.com/ROCm/aiter/issues/4490",
+      "state": "OPEN",
+      "status": "open",
+      "family": "other",
+      "severity": "high",
+      "relevance": "Triton/Gluon in title",
+      "labels": [],
+      "assignees": [
+        "vgokhale"
+      ],
+      "updatedAt": "2026-11-23T13:04:40Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "mi355x",
+        "gfx950"
+      ]
+    },
+    {
+      "number": 4483,
+      "title": "[Issue]: `install_triton.sh` breaks `pip install ... --dry-run`",
+      "url": "https://github.com/ROCm/aiter/issues/4483",
+      "state": "OPEN",
+      "status": "open",
+      "family": "infrastructure",
+      "severity": "high",
+      "relevance": "Triton/Gluon in title",
+      "labels": [],
+      "assignees": [
+        "amd-ruitang3"
+      ],
+      "updatedAt": "2026-11-23T13:04:40Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": []
+    },
+    {
+      "number": 4477,
+      "title": "[Feature]: add gfx1103 to RDNA_ARCHS",
+      "url": "https://github.com/ROCm/aiter/issues/4477",
+      "state": "OPEN",
+      "status": "open",
+      "family": "attention",
+      "severity": "low",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "amd-ruitang3"
+      ],
+      "updatedAt": "2026-11-19T06:26:20Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx1103"
+      ]
+    },
+    {
+      "number": 4457,
+      "title": "[Issue]: fused_qk_rope_reshape_and_cache_kernel's latency is higher than non-fused kernels",
+      "url": "https://github.com/ROCm/aiter/issues/4457",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "rope",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "k50112113",
+        "amirumoAMD"
+      ],
+      "updatedAt": "2026-08-14T20:36:37Z",
+      "closedAt": "2026-08-14T20:36:37Z",
+      "prs": [],
+      "architectures": [
+        "mi355x",
+        "gfx950"
+      ]
+    },
+    {
+      "number": 4411,
+      "title": "Branch cleanup (2/2): owners GitHub could not notify on #4409",
+      "url": "https://github.com/ROCm/aiter/issues/4411",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "other",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "zufayu"
+      ],
+      "updatedAt": "2026-08-11T08:39:10Z",
+      "closedAt": "2026-08-11T08:39:10Z",
+      "prs": [],
+      "architectures": [
+        "gfx1250",
+        "gfx950",
+        "mi355"
+      ]
+    },
+    {
+      "number": 4409,
+      "title": "Branch cleanup: one-off sweep of 1,160 stale branches (wave 1 on 2026-08-13; group C deferred)",
+      "url": "https://github.com/ROCm/aiter/issues/4409",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "other",
+      "severity": "high",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "zufayu"
+      ],
+      "updatedAt": "2026-08-11T08:39:08Z",
+      "closedAt": "2026-08-11T08:39:08Z",
+      "prs": [],
+      "architectures": [
+        "mi355",
+        "gfx1201",
+        "mi300x",
+        "gfx950"
+      ]
+    },
+    {
+      "number": 4350,
+      "title": "mla_decode_fwd (ASM sparse-MLA decode) returns NaN nondeterministically with num_kv_splits=16",
+      "url": "https://github.com/ROCm/aiter/issues/4350",
+      "state": "OPEN",
+      "status": "open",
+      "family": "attention",
+      "severity": "high",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "amd-ruitang3"
+      ],
+      "updatedAt": "2026-11-23T13:04:41Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "mi350",
+        "gfx950"
+      ]
+    },
+    {
+      "number": 4333,
+      "title": "[RFC] CPU-only compile plans and manifest-driven AOT for FlyDSL kernels",
+      "url": "https://github.com/ROCm/aiter/issues/4333",
+      "state": "OPEN",
+      "status": "open",
+      "family": "infrastructure",
+      "severity": "low",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "coderfeli",
+        "zhiding512"
+      ],
+      "updatedAt": "2026-11-19T05:23:13Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx950"
+      ]
+    },
+    {
+      "number": 4329,
+      "title": "[Issue]: `select_3d_config` picks a 3D unified-attention config that exceeds LDS on non-gfx1250 Wave32 (Required 65792 > 65536)",
+      "url": "https://github.com/ROCm/aiter/issues/4329",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "attention",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [],
+      "updatedAt": "2026-09-15T19:54:53Z",
+      "closedAt": "2026-09-15T19:54:53Z",
+      "prs": [],
+      "architectures": [
+        "gfx1250",
+        "gfx1201",
+        "gfx1151"
+      ]
+    },
+    {
+      "number": 4323,
+      "title": "[gfx950][A8W8 B-preshuffle GEMM] Triton routes introduced by #4202 cause GPU memory faults in SGLang on DeepSeek-V3.2 and DeepSeek-V4 Pro",
+      "url": "https://github.com/ROCm/aiter/issues/4323",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "gemm",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in title",
+      "labels": [],
+      "assignees": [
+        "demonsan"
+      ],
+      "updatedAt": "2026-11-23T13:06:21Z",
+      "closedAt": "2026-11-20T05:33:03Z",
+      "prs": [],
+      "architectures": [
+        "gfx950"
+      ]
+    },
+    {
+      "number": 4302,
+      "title": "[gfx1201] rmsnorm2d CK-tile kernel segfaults at startup on RDNA4 in rocm/vllm-dev:nightly",
+      "url": "https://github.com/ROCm/aiter/issues/4302",
+      "state": "OPEN",
+      "status": "open",
+      "family": "normalization",
+      "severity": "critical",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "junhaha666"
+      ],
+      "updatedAt": "2026-11-23T13:04:41Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx1201",
+        "gfx950",
+        "gfx942"
+      ]
+    },
+    {
+      "number": 4288,
+      "title": "Triton FP8/int8 quantization has undefined row-zero, padded-reduction, and zero-input behavior",
+      "url": "https://github.com/ROCm/aiter/issues/4288",
+      "state": "OPEN",
+      "status": "open",
+      "family": "quantization",
+      "severity": "high",
+      "relevance": "Triton/Gluon in title",
+      "labels": [],
+      "assignees": [
+        "Dewei-Wang-sh"
+      ],
+      "updatedAt": "2026-11-23T13:04:42Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": []
+    },
+    {
+      "number": 4168,
+      "title": "[Feature]: Missing Prefix LM and Non-Causal kernel ",
+      "url": "https://github.com/ROCm/aiter/issues/4168",
+      "state": "OPEN",
+      "status": "open",
+      "family": "other",
+      "severity": "low",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "shay-li77"
+      ],
+      "updatedAt": "2026-11-29T16:28:23Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": []
+    },
+    {
+      "number": 4137,
+      "title": "[Regression] Triton 3.7.0 causes ~4x regression in unified_attention on gfx950",
+      "url": "https://github.com/ROCm/aiter/issues/4137",
+      "state": "OPEN",
+      "status": "open",
+      "family": "attention",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in title",
+      "labels": [],
+      "assignees": [
+        "Dewei-Wang-sh"
+      ],
+      "updatedAt": "2026-09-10T09:16:53Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx950"
+      ]
+    },
+    {
+      "number": 4132,
+      "title": "[Issue]: Triton gemm_a8w8_blockscale compile failure for M=1, N=512, K=7168",
+      "url": "https://github.com/ROCm/aiter/issues/4132",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "gemm",
+      "severity": "high",
+      "relevance": "Triton/Gluon in title",
+      "labels": [
+        "bug"
+      ],
+      "assignees": [
+        "Jeff010101"
+      ],
+      "updatedAt": "2026-07-08T10:03:19Z",
+      "closedAt": "2026-07-08T10:03:19Z",
+      "prs": [],
+      "architectures": [
+        "gfx950",
+        "mi350x",
+        "mi350x"
+      ]
+    },
+    {
+      "number": 4012,
+      "title": "[BugFix] MI355x gpt-oss e2e accuracy drop.",
+      "url": "https://github.com/ROCm/aiter/issues/4012",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "other",
+      "severity": "high",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "lalala-sh"
+      ],
+      "updatedAt": "2026-07-14T06:17:17Z",
+      "closedAt": "2026-07-14T06:17:16Z",
+      "prs": [],
+      "architectures": [
+        "mi355x"
+      ]
+    },
+    {
+      "number": 3995,
+      "title": "[Issue]: [TRITON] DeepSeekV4 fused routing (`moe_routing/routing.py`) lacks `expert_map`",
+      "url": "https://github.com/ROCm/aiter/issues/3995",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "moe",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in title",
+      "labels": [],
+      "assignees": [
+        "vgokhale",
+        "amirumoAMD"
+      ],
+      "updatedAt": "2026-10-28T03:33:06Z",
+      "closedAt": "2026-10-28T03:33:06Z",
+      "prs": [],
+      "architectures": [
+        "gfx942",
+        "gfx950",
+        "mi355x"
+      ]
+    },
+    {
+      "number": 3885,
+      "title": "[RFC/Discussion] vLLM core abstractions block native AITER integration (weight/quant/KV layout) — align before upstreaming",
+      "url": "https://github.com/ROCm/aiter/issues/3885",
+      "state": "OPEN",
+      "status": "open",
+      "family": "quantization",
+      "severity": "low",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "amd-ruitang3"
+      ],
+      "updatedAt": "2026-11-23T13:04:48Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": []
+    },
+    {
+      "number": 3846,
+      "title": "[gfx1201/RDNA4] reshape_and_cache SIGSEGVs: JIT loader imports wrong-arch prebuilt module_cache.so instead of rebuilding for the running GPU",
+      "url": "https://github.com/ROCm/aiter/issues/3846",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "infrastructure",
+      "severity": "high",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "amd-ruitang3"
+      ],
+      "updatedAt": "2026-11-23T13:06:22Z",
+      "closedAt": "2026-11-20T05:33:17Z",
+      "prs": [],
+      "architectures": [
+        "gfx1201",
+        "gfx942",
+        "gfx950",
+        "gfx120"
+      ]
+    },
+    {
+      "number": 3807,
+      "title": "[Issue]: On TheRock 7.14 (or if GPU_ARCHS=gfx942;gfx950), aiter.utility.dtypes.get_dtype_fp8 returns torch.float8_e4m3fn on MI300 when it should return torch.float8_e4m3fnuz",
+      "url": "https://github.com/ROCm/aiter/issues/3807",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "other",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "amd-ruitang3"
+      ],
+      "updatedAt": "2026-07-04T16:19:13Z",
+      "closedAt": "2026-07-04T16:19:13Z",
+      "prs": [],
+      "architectures": [
+        "gfx942",
+        "gfx950",
+        "mi300",
+        "mi300x"
+      ]
+    },
+    {
+      "number": 3778,
+      "title": "[Feature]: Tuned gfx1151 config for FlashAttention backward Triton kernel",
+      "url": "https://github.com/ROCm/aiter/issues/3778",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "attention",
+      "severity": "low",
+      "relevance": "Triton/Gluon in title",
+      "labels": [],
+      "assignees": [],
+      "updatedAt": "2026-10-22T04:06:23Z",
+      "closedAt": "2026-10-22T04:06:23Z",
+      "prs": [],
+      "architectures": [
+        "gfx1151"
+      ]
+    },
+    {
+      "number": 3715,
+      "title": "fp8 MoE GSM8K run-to-run variance (~1-2%) on Qwen3 / MiniMax — determinism or noise?",
+      "url": "https://github.com/ROCm/aiter/issues/3715",
+      "state": "OPEN",
+      "status": "open",
+      "family": "moe",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "yzhou103"
+      ],
+      "updatedAt": "2026-11-23T13:04:49Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "mi355x",
+        "gfx950",
+        "mi355"
+      ]
+    },
+    {
+      "number": 3637,
+      "title": "deepgemm_fp8_paged_mqa_logits launch arg mismatch after PR #3501 in SGLang",
+      "url": "https://github.com/ROCm/aiter/issues/3637",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "attention",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "charlieguo1106"
+      ],
+      "updatedAt": "2026-06-23T06:28:24Z",
+      "closedAt": "2026-06-10T02:22:36Z",
+      "prs": [],
+      "architectures": [
+        "gfx1250",
+        "gfx1250"
+      ]
+    },
+    {
+      "number": 3631,
+      "title": "CI: add FFM smoke test coverage for aiter",
+      "url": "https://github.com/ROCm/aiter/issues/3631",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "infrastructure",
+      "severity": "low",
+      "relevance": "Triton/Gluon in body",
+      "labels": [
+        "frameworks-devops"
+      ],
+      "assignees": [
+        "gyohuangxin",
+        "leo-automation"
+      ],
+      "updatedAt": "2026-08-12T10:33:56Z",
+      "closedAt": "2026-08-12T10:33:56Z",
+      "prs": [],
+      "architectures": [
+        "gfx1250"
+      ]
+    },
+    {
+      "number": 3586,
+      "title": "fused_moe SEPARATED+Swiglu+MXFP4 dispatch produces all-zero outputs since aiter#3123",
+      "url": "https://github.com/ROCm/aiter/issues/3586",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "moe",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [],
+      "updatedAt": "2026-06-08T16:08:43Z",
+      "closedAt": "2026-06-08T16:08:37Z",
+      "prs": [],
+      "architectures": []
+    },
+    {
+      "number": 3569,
+      "title": "unswizzle_mx_scale_cdna4 reshape fails at Triton compile time for tuned configs with BLOCK_SIZE_K < 256",
+      "url": "https://github.com/ROCm/aiter/issues/3569",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "infrastructure",
+      "severity": "high",
+      "relevance": "Triton/Gluon in title",
+      "labels": [],
+      "assignees": [
+        "Rohan138"
+      ],
+      "updatedAt": "2026-06-10T20:43:47Z",
+      "closedAt": "2026-06-10T20:42:56Z",
+      "prs": [],
+      "architectures": [
+        "gfx950",
+        "mi355x"
+      ]
+    },
+    {
+      "number": 3551,
+      "title": "[Issue]: Apply `mask_mn` in FlashAttention backward non-causal Triton kernel",
+      "url": "https://github.com/ROCm/aiter/issues/3551",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "attention",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in title",
+      "labels": [],
+      "assignees": [],
+      "updatedAt": "2026-10-22T03:33:30Z",
+      "closedAt": "2026-10-22T03:32:21Z",
+      "prs": [],
+      "architectures": []
+    },
+    {
+      "number": 3443,
+      "title": "AITER Development Roadmap (2026 Q3)",
+      "url": "https://github.com/ROCm/aiter/issues/3443",
+      "state": "OPEN",
+      "status": "open",
+      "family": "infrastructure",
+      "severity": "low",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "k50112113"
+      ],
+      "updatedAt": "2026-11-23T13:04:51Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "mi355x",
+        "gfx1250",
+        "gfx942"
+      ]
+    },
+    {
+      "number": 3442,
+      "title": "AITER Development Roadmap (2026 Q2)",
+      "url": "https://github.com/ROCm/aiter/issues/3442",
+      "state": "OPEN",
+      "status": "open",
+      "family": "infrastructure",
+      "severity": "low",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "Dewei-Wang-sh"
+      ],
+      "updatedAt": "2026-11-23T13:04:51Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx950",
+        "mi350",
+        "mi355x",
+        "gfx942",
+        "mi300x",
+        "mi355",
+        "mi350x"
+      ]
+    },
+    {
+      "number": 3366,
+      "title": "Regression: DeepSeek-V3.2 GSM8K accuracy 0.955 → 0.760 on MI35x rocm700 after #3148 (Optimised dynamic per group scaled quant v2)",
+      "url": "https://github.com/ROCm/aiter/issues/3366",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "quantization",
+      "severity": "high",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [],
+      "updatedAt": "2026-05-29T10:24:54Z",
+      "closedAt": "2026-05-29T00:58:43Z",
+      "prs": [],
+      "architectures": [
+        "gfx1250"
+      ]
+    },
+    {
+      "number": 3261,
+      "title": "[Feature]: gfx950 A8W8 blockscale bpreshuffle CK GEMM is nondeterministic for WKV-shaped untuned rows",
+      "url": "https://github.com/ROCm/aiter/issues/3261",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "gemm",
+      "severity": "high",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [],
+      "updatedAt": "2026-07-08T04:57:57Z",
+      "closedAt": "2026-07-08T04:57:57Z",
+      "prs": [],
+      "architectures": [
+        "gfx950",
+        "mi355",
+        "mi350"
+      ]
+    },
+    {
+      "number": 3227,
+      "title": "[Bug] GPT-OSS SwiGLU MXFP4 routes to unsupported CK2stages codegen",
+      "url": "https://github.com/ROCm/aiter/issues/3227",
+      "state": "OPEN",
+      "status": "open",
+      "family": "moe",
+      "severity": "high",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "XiaobingSuper"
+      ],
+      "updatedAt": "2026-05-18T02:24:13Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx950"
+      ]
+    },
+    {
+      "number": 3221,
+      "title": "[Bug] PR #3174 breaks DeepSeek-V3.2 (NSA) on AMD MI35x with triton 3.4.x: unconditional `from triton.experimental.gluon` import in fp8_mqa_logits.py",
+      "url": "https://github.com/ROCm/aiter/issues/3221",
+      "state": "OPEN",
+      "status": "open",
+      "family": "attention",
+      "severity": "high",
+      "relevance": "Triton/Gluon in title",
+      "labels": [],
+      "assignees": [
+        "azaidy"
+      ],
+      "updatedAt": "2026-11-23T13:04:51Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx950"
+      ]
+    },
+    {
+      "number": 3202,
+      "title": "[RFC] MiniMax-M2.5 FP8 — Marathon Optimized (MI355X)",
+      "url": "https://github.com/ROCm/aiter/issues/3202",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "infrastructure",
+      "severity": "low",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [],
+      "updatedAt": "2026-07-08T15:01:57Z",
+      "closedAt": "2026-05-29T01:00:54Z",
+      "prs": [],
+      "architectures": [
+        "mi355x",
+        "gfx950",
+        "gfx942",
+        "mi300x"
+      ]
+    },
+    {
+      "number": 3195,
+      "title": "[RFC] MiniMax-M2.5 FP8 — Marathon Optimized (MI355X)",
+      "url": "https://github.com/ROCm/aiter/issues/3195",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "infrastructure",
+      "severity": "low",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [],
+      "updatedAt": "2026-06-02T03:14:01Z",
+      "closedAt": "2026-06-02T03:14:01Z",
+      "prs": [],
+      "architectures": [
+        "mi355x",
+        "gfx950",
+        "gfx942",
+        "gfx941"
+      ]
+    },
+    {
+      "number": 3138,
+      "title": "[Infrastructure] CI failure on PR #3015",
+      "url": "https://github.com/ROCm/aiter/issues/3138",
+      "state": "OPEN",
+      "status": "open",
+      "family": "infrastructure",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in body",
+      "labels": [
+        "ci:infra",
+        "transient",
+        "ci-failure"
+      ],
+      "assignees": [
+        "Dewei-Wang-sh"
+      ],
+      "updatedAt": "2026-11-23T13:04:52Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": []
+    },
+    {
+      "number": 3091,
+      "title": "[Issue] Potential RAW and WAW races on `ExpertHist` in `_combined_routing_fused`",
+      "url": "https://github.com/ROCm/aiter/issues/3091",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "moe",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "k50112113"
+      ],
+      "updatedAt": "2026-05-18T20:03:53Z",
+      "closedAt": "2026-05-18T20:03:53Z",
+      "prs": [],
+      "architectures": []
+    },
+    {
+      "number": 3062,
+      "title": "[Issue]: aiter ASM paged-attention `block_id` truncation at the 2 GB / 65,536-block boundary",
+      "url": "https://github.com/ROCm/aiter/issues/3062",
+      "state": "OPEN",
+      "status": "open",
+      "family": "attention",
+      "severity": "high",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "shay-li77"
+      ],
+      "updatedAt": "2026-11-30T01:38:39Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx950",
+        "mi355x"
+      ]
+    },
+    {
+      "number": 3038,
+      "title": "[Feature] [Training] FP8/MXFP8 grouped-GEMM API for MoE training",
+      "url": "https://github.com/ROCm/aiter/issues/3038",
+      "state": "OPEN",
+      "status": "open",
+      "family": "moe",
+      "severity": "low",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "yifehuan"
+      ],
+      "updatedAt": "2026-11-23T08:39:10Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "mi300x",
+        "mi350"
+      ]
+    },
+    {
+      "number": 3000,
+      "title": "[FP8 BMM] aiter Triton kernel for small-B regime (V4 wo_a / grouped LoRA)",
+      "url": "https://github.com/ROCm/aiter/issues/3000",
+      "state": "OPEN",
+      "status": "open",
+      "family": "gemm",
+      "severity": "low",
+      "relevance": "Triton/Gluon in title",
+      "labels": [
+        "enhancement"
+      ],
+      "assignees": [
+        "zufayu",
+        "k50112113"
+      ],
+      "updatedAt": "2026-11-20T05:25:27Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "mi355x",
+        "gfx950"
+      ]
+    },
+    {
+      "number": 2960,
+      "title": "[Issue]: GPT-OSS-120b generated rubbish results with v0.1.12.post1 in SGL",
+      "url": "https://github.com/ROCm/aiter/issues/2960",
+      "state": "OPEN",
+      "status": "open",
+      "family": "other",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "coderfeli"
+      ],
+      "updatedAt": "2026-04-29T15:11:31Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "mi355x"
+      ]
+    },
+    {
+      "number": 2882,
+      "title": "[TRITON][CI] Fix `test_pa_decode.py` flakiness in `gfx942`",
+      "url": "https://github.com/ROCm/aiter/issues/2882",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "attention",
+      "severity": "high",
+      "relevance": "Triton/Gluon in title",
+      "labels": [
+        "bug"
+      ],
+      "assignees": [],
+      "updatedAt": "2026-09-29T13:07:21Z",
+      "closedAt": "2026-09-29T13:07:21Z",
+      "prs": [],
+      "architectures": [
+        "gfx942"
+      ]
+    },
+    {
+      "number": 2869,
+      "title": "[Feature]: Add Windows support",
+      "url": "https://github.com/ROCm/aiter/issues/2869",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "infrastructure",
+      "severity": "low",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [],
+      "updatedAt": "2026-10-08T14:20:39Z",
+      "closedAt": "2026-10-08T14:20:39Z",
+      "prs": [],
+      "architectures": []
+    },
+    {
+      "number": 2787,
+      "title": "v0.1.12.post1 wheel: 4 packaging gaps blocking ATOM nightly on MI300X",
+      "url": "https://github.com/ROCm/aiter/issues/2787",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "infrastructure",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [],
+      "updatedAt": "2026-04-19T03:02:16Z",
+      "closedAt": "2026-04-19T03:02:16Z",
+      "prs": [],
+      "architectures": [
+        "mi300x"
+      ]
+    },
+    {
+      "number": 2780,
+      "title": "[Issue]: torch_compile_guard defaults to mutates_args=\"unknown\", causing torch.compile crash for gemm_a4w4",
+      "url": "https://github.com/ROCm/aiter/issues/2780",
+      "state": "OPEN",
+      "status": "open",
+      "family": "gemm",
+      "severity": "high",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "zufayu"
+      ],
+      "updatedAt": "2026-11-24T02:56:05Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "mi355x",
+        "gfx950"
+      ]
+    },
+    {
+      "number": 2749,
+      "title": "[Issue]: pa_mqa_logits problem with amd mi300x",
+      "url": "https://github.com/ROCm/aiter/issues/2749",
+      "state": "OPEN",
+      "status": "open",
+      "family": "attention",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "shay-li77"
+      ],
+      "updatedAt": "2026-11-29T16:22:50Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "mi300x",
+        "gfx942",
+        "mi300x"
+      ]
+    },
+    {
+      "number": 2720,
+      "title": "[Issue]: `mla_decode_stage1_asm_fwd` produces identical output for all query positions when `max_seqlen_q` is not a power of 2",
+      "url": "https://github.com/ROCm/aiter/issues/2720",
+      "state": "OPEN",
+      "status": "open",
+      "family": "other",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "fangche123"
+      ],
+      "updatedAt": "2026-11-23T08:39:42Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "mi355x",
+        "gfx950"
+      ]
+    },
+    {
+      "number": 2674,
+      "title": "Release v0.1.12: CI Validation Tracking",
+      "url": "https://github.com/ROCm/aiter/issues/2674",
+      "state": "OPEN",
+      "status": "open",
+      "family": "infrastructure",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "gyohuangxin",
+        "Dewei-Wang-sh"
+      ],
+      "updatedAt": "2026-11-23T13:04:58Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "mi355",
+        "gfx942",
+        "gfx950"
+      ]
+    },
+    {
+      "number": 2656,
+      "title": "Accuracy regression in DeepSeek-R1-MXFP4 (KV FP8) on MI35x after commit a56b520 in SGLang",
+      "url": "https://github.com/ROCm/aiter/issues/2656",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "gemm",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "azaidy"
+      ],
+      "updatedAt": "2026-11-20T05:33:43Z",
+      "closedAt": "2026-11-20T05:33:43Z",
+      "prs": [],
+      "architectures": [
+        "gfx950"
+      ]
+    },
+    {
+      "number": 2614,
+      "title": "[Issue]: aiter.ops.triton.fused_add_rmsnorm_pad produces different result with the unfused version.",
+      "url": "https://github.com/ROCm/aiter/issues/2614",
+      "state": "OPEN",
+      "status": "open",
+      "family": "normalization",
+      "severity": "high",
+      "relevance": "Triton/Gluon in title",
+      "labels": [],
+      "assignees": [
+        "Boss2002n"
+      ],
+      "updatedAt": "2026-11-23T13:04:59Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": []
+    },
+    {
+      "number": 2563,
+      "title": "ZeroDivisionError in deepgemm_fp8_paged_mqa_logits_stage1 with 8 attention heads (GLM-5 TP=8)",
+      "url": "https://github.com/ROCm/aiter/issues/2563",
+      "state": "OPEN",
+      "status": "open",
+      "family": "attention",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "coderfeli"
+      ],
+      "updatedAt": "2026-04-01T16:09:52Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "mi355x",
+        "gfx950"
+      ]
+    },
+    {
+      "number": 2543,
+      "title": "gemm_afp4wfp4 Triton kernel produces inf/garbage on gfx1250",
+      "url": "https://github.com/ROCm/aiter/issues/2543",
+      "state": "OPEN",
+      "status": "open",
+      "family": "gemm",
+      "severity": "high",
+      "relevance": "Triton/Gluon in title",
+      "labels": [],
+      "assignees": [
+        "vgokhale"
+      ],
+      "updatedAt": "2026-11-23T13:04:59Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx1250"
+      ]
+    },
+    {
+      "number": 2524,
+      "title": "[Issue]: AITER logs clang error for unsupported `-amdgpu-coerce-illegal-types=1` flag during kernel compilation",
+      "url": "https://github.com/ROCm/aiter/issues/2524",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "infrastructure",
+      "severity": "low",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "zufayu"
+      ],
+      "updatedAt": "2026-11-20T04:52:21Z",
+      "closedAt": "2026-11-20T04:52:21Z",
+      "prs": [],
+      "architectures": [
+        "gfx950",
+        "gfx942",
+        "gfx1100",
+        "gfx1101",
+        "gfx1200",
+        "gfx1201",
+        "gfx1150",
+        "gfx1151",
+        "mi355"
+      ]
+    },
+    {
+      "number": 2519,
+      "title": "gfx1250: asm_gemm_a16w16 crashes with 'get_heuristic_kernel not find kernel for bf16gemm'",
+      "url": "https://github.com/ROCm/aiter/issues/2519",
+      "state": "OPEN",
+      "status": "open",
+      "family": "gemm",
+      "severity": "high",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "demonsan"
+      ],
+      "updatedAt": "2026-11-27T14:38:55Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx1250",
+        "gfx942",
+        "gfx950"
+      ]
+    },
+    {
+      "number": 2516,
+      "title": "Triton RMSNorm 5-10x slower than FlashInfer at batch<=1024 on MI355X",
+      "url": "https://github.com/ROCm/aiter/issues/2516",
+      "state": "OPEN",
+      "status": "open",
+      "family": "normalization",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in title",
+      "labels": [],
+      "assignees": [
+        "Dewei-Wang-sh"
+      ],
+      "updatedAt": "2026-11-23T13:04:59Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "mi355x"
+      ]
+    },
+    {
+      "number": 2493,
+      "title": "Need MLA decode micro-benchmark for MI355X vs B300 operator comparison",
+      "url": "https://github.com/ROCm/aiter/issues/2493",
+      "state": "OPEN",
+      "status": "open",
+      "family": "attention",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "shay-li77"
+      ],
+      "updatedAt": "2026-11-30T01:38:47Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "mi355x",
+        "gfx950"
+      ]
+    },
+    {
+      "number": 2484,
+      "title": "[Bug] Step-3.5-Flash-FP8 via vLLM fails on ROCm AITER MoE with missing swiglustep",
+      "url": "https://github.com/ROCm/aiter/issues/2484",
+      "state": "OPEN",
+      "status": "open",
+      "family": "moe",
+      "severity": "high",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "yzhou103"
+      ],
+      "updatedAt": "2026-11-23T13:05:00Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": []
+    },
+    {
+      "number": 2424,
+      "title": "[Issue]: fused_moe uses wrong quantizations for mxfp4",
+      "url": "https://github.com/ROCm/aiter/issues/2424",
+      "state": "OPEN",
+      "status": "open",
+      "family": "moe",
+      "severity": "high",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "yzhou103"
+      ],
+      "updatedAt": "2026-11-23T13:05:01Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "mi355x"
+      ]
+    },
+    {
+      "number": 2420,
+      "title": "[Feature]: Fused SiLU+Mul+FP8-Quantize kernel for batched MoE on ROCm",
+      "url": "https://github.com/ROCm/aiter/issues/2420",
+      "state": "OPEN",
+      "status": "open",
+      "family": "moe",
+      "severity": "low",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "junhaha666"
+      ],
+      "updatedAt": "2026-11-23T13:05:01Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "mi355",
+        "gfx950"
+      ]
+    },
+    {
+      "number": 2418,
+      "title": "[Feature]: Support `apply_router_weight_on_input` with block-scaled FP8 fused MoE",
+      "url": "https://github.com/ROCm/aiter/issues/2418",
+      "state": "OPEN",
+      "status": "open",
+      "family": "moe",
+      "severity": "high",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "yzhou103"
+      ],
+      "updatedAt": "2026-11-23T13:05:01Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "mi355",
+        "gfx950"
+      ]
+    },
+    {
+      "number": 2410,
+      "title": "bench_mla_decode crashes with --model deepseek: randint from=1 >= to=1",
+      "url": "https://github.com/ROCm/aiter/issues/2410",
+      "state": "OPEN",
+      "status": "open",
+      "family": "infrastructure",
+      "severity": "high",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "azaidy"
+      ],
+      "updatedAt": "2026-11-23T13:05:01Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "mi355x",
+        "gfx950"
+      ]
+    },
+    {
+      "number": 2408,
+      "title": "Missing Triton GEMM autotuning configs for DeepSeek-R1 shapes on gfx950",
+      "url": "https://github.com/ROCm/aiter/issues/2408",
+      "state": "OPEN",
+      "status": "open",
+      "family": "gemm",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in title",
+      "labels": [],
+      "assignees": [
+        "demonsan"
+      ],
+      "updatedAt": "2026-11-27T07:43:13Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx950",
+        "mi355x"
+      ]
+    },
+    {
+      "number": 2407,
+      "title": "FP8 Triton GEMM severe performance regression on N=2112, 4096 shapes (gfx950)",
+      "url": "https://github.com/ROCm/aiter/issues/2407",
+      "state": "OPEN",
+      "status": "open",
+      "family": "gemm",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in title",
+      "labels": [],
+      "assignees": [
+        "Dewei-Wang-sh"
+      ],
+      "updatedAt": "2026-11-23T13:05:08Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx950",
+        "mi355x"
+      ]
+    },
+    {
+      "number": 2391,
+      "title": "[Issue]: fail to run attenation 2",
+      "url": "https://github.com/ROCm/aiter/issues/2391",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "other",
+      "severity": "high",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "zufayu"
+      ],
+      "updatedAt": "2026-11-20T05:24:48Z",
+      "closedAt": "2026-11-20T05:24:51Z",
+      "prs": [],
+      "architectures": [
+        "gfx950"
+      ]
+    },
+    {
+      "number": 2371,
+      "title": "[Feature]: int4_w4a16 kernel support",
+      "url": "https://github.com/ROCm/aiter/issues/2371",
+      "state": "OPEN",
+      "status": "open",
+      "family": "infrastructure",
+      "severity": "low",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "demonsan"
+      ],
+      "updatedAt": "2026-11-27T08:00:31Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": []
+    },
+    {
+      "number": 2312,
+      "title": "CI: Run Triton tests on MI355",
+      "url": "https://github.com/ROCm/aiter/issues/2312",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "infrastructure",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in title",
+      "labels": [
+        "frameworks-devops"
+      ],
+      "assignees": [
+        "vgokhale",
+        "gyohuangxin",
+        "nidal567",
+        "brunomazzottiamd"
+      ],
+      "updatedAt": "2026-04-23T14:58:04Z",
+      "closedAt": "2026-04-23T10:03:56Z",
+      "prs": [],
+      "architectures": [
+        "mi355",
+        "gfx942",
+        "gfx950"
+      ]
+    },
+    {
+      "number": 2299,
+      "title": "gfx1250: C++ JIT build fails — DPP broadcast + vmem-to-lds-load-insts not supported",
+      "url": "https://github.com/ROCm/aiter/issues/2299",
+      "state": "OPEN",
+      "status": "open",
+      "family": "infrastructure",
+      "severity": "high",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "amd-ruitang3"
+      ],
+      "updatedAt": "2026-11-23T13:05:09Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx1250",
+        "gfx125",
+        "gfx1250",
+        "gfx125",
+        "mi300"
+      ]
+    },
+    {
+      "number": 2298,
+      "title": "C++ JIT extensions have unnecessary thrust/CK header dependency",
+      "url": "https://github.com/ROCm/aiter/issues/2298",
+      "state": "OPEN",
+      "status": "open",
+      "family": "other",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "zufayu"
+      ],
+      "updatedAt": "2026-11-23T13:05:09Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx1250"
+      ]
+    },
+    {
+      "number": 2247,
+      "title": "[Issue]: Incorrect MXFP4 mantissa rounding in fp4_utils.py",
+      "url": "https://github.com/ROCm/aiter/issues/2247",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "quantization",
+      "severity": "high",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [],
+      "updatedAt": "2026-03-18T04:39:40Z",
+      "closedAt": "2026-03-18T04:39:40Z",
+      "prs": [],
+      "architectures": [
+        "mi355",
+        "mi355x"
+      ]
+    },
+    {
+      "number": 2094,
+      "title": "[Issue]: Triton tests fail due to the API changes from Triton upstream",
+      "url": "https://github.com/ROCm/aiter/issues/2094",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "infrastructure",
+      "severity": "critical",
+      "relevance": "Triton/Gluon in title",
+      "labels": [],
+      "assignees": [
+        "jwu10003"
+      ],
+      "updatedAt": "2026-02-28T04:53:27Z",
+      "closedAt": "2026-02-28T04:53:27Z",
+      "prs": [],
+      "architectures": [
+        "gfx942",
+        "mi355"
+      ]
+    },
+    {
+      "number": 2073,
+      "title": "[RFC] CK-Free Build: Enable AITER builds without Composable Kernel",
+      "url": "https://github.com/ROCm/aiter/issues/2073",
+      "state": "OPEN",
+      "status": "open",
+      "family": "infrastructure",
+      "severity": "low",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "amd-ruitang3"
+      ],
+      "updatedAt": "2026-11-23T13:05:12Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "mi300x",
+        "gfx942",
+        "mi355x",
+        "gfx950"
+      ]
+    },
+    {
+      "number": 2059,
+      "title": "[Issue]: GLM-5 aiter fused_moe with SGLang + MI355",
+      "url": "https://github.com/ROCm/aiter/issues/2059",
+      "state": "OPEN",
+      "status": "open",
+      "family": "moe",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "yifehuan"
+      ],
+      "updatedAt": "2026-11-26T02:44:46Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "mi355",
+        "mi355x",
+        "gfx950"
+      ]
+    },
+    {
+      "number": 2021,
+      "title": "[Issue]: layernorm build error",
+      "url": "https://github.com/ROCm/aiter/issues/2021",
+      "state": "OPEN",
+      "status": "open",
+      "family": "normalization",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "amd-ruitang3"
+      ],
+      "updatedAt": "2026-02-12T03:55:29Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": []
+    },
+    {
+      "number": 1886,
+      "title": "[Issue]: Not support conv3d triton kernel. the APP ComfyUI will call them.",
+      "url": "https://github.com/ROCm/aiter/issues/1886",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "sequence",
+      "severity": "low",
+      "relevance": "Triton/Gluon in title",
+      "labels": [],
+      "assignees": [
+        "kxyk99"
+      ],
+      "updatedAt": "2026-11-20T09:57:59Z",
+      "closedAt": "2026-11-20T09:57:59Z",
+      "prs": [],
+      "architectures": []
+    },
+    {
+      "number": 1819,
+      "title": "[Documentation]: fused_fp8_quant docstrings incorrect",
+      "url": "https://github.com/ROCm/aiter/issues/1819",
+      "state": "OPEN",
+      "status": "open",
+      "family": "quantization",
+      "severity": "high",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "k50112113"
+      ],
+      "updatedAt": "2026-01-12T15:17:54Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": []
+    },
+    {
+      "number": 1802,
+      "title": "[KERNEL] AMDGPU@ROCM ramp up doc/link for kernel contributors",
+      "url": "https://github.com/ROCm/aiter/issues/1802",
+      "state": "OPEN",
+      "status": "open",
+      "family": "other",
+      "severity": "low",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "carlushuang",
+        "k50112113"
+      ],
+      "updatedAt": "2026-11-19T06:28:05Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "gfx940",
+        "mi355"
+      ]
+    },
+    {
+      "number": 1702,
+      "title": "Add support for non-causal (encoder-only) attention",
+      "url": "https://github.com/ROCm/aiter/issues/1702",
+      "state": "OPEN",
+      "status": "open",
+      "family": "attention",
+      "severity": "low",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "vgokhale"
+      ],
+      "updatedAt": "2026-11-20T09:57:54Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "mi300x"
+      ]
+    },
+    {
+      "number": 1468,
+      "title": "[Issue]: \"AssertionError: Aiter MLA only supports 16 or 128 number of heads. Provided 32 number of heads\" in DeepSeek R1 + TP4 + MXFP4 +MI355 test",
+      "url": "https://github.com/ROCm/aiter/issues/1468",
+      "state": "OPEN",
+      "status": "open",
+      "family": "attention",
+      "severity": "low",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "shengnxu"
+      ],
+      "updatedAt": "2026-11-23T13:19:11Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "mi355"
+      ]
+    },
+    {
+      "number": 1420,
+      "title": "[Issue][MLA]:  Issues Found in aiter/aiter/mla.py",
+      "url": "https://github.com/ROCm/aiter/issues/1420",
+      "state": "OPEN",
+      "status": "open",
+      "family": "attention",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "ruanjm"
+      ],
+      "updatedAt": "2026-11-24T02:09:59Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "mi300x"
+      ]
+    },
+    {
+      "number": 1367,
+      "title": "[Issue]: AITer JIT on gfx11 creates RMSNorm w/ missing symbol _ZN7ck_tile6kentry...",
+      "url": "https://github.com/ROCm/aiter/issues/1367",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "normalization",
+      "severity": "low",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [],
+      "updatedAt": "2025-11-08T03:05:26Z",
+      "closedAt": "2025-11-08T03:05:26Z",
+      "prs": [],
+      "architectures": [
+        "gfx1100",
+        "gfx1151"
+      ]
+    },
+    {
+      "number": 1223,
+      "title": "how to benchmark the triton kernels",
+      "url": "https://github.com/ROCm/aiter/issues/1223",
+      "state": "OPEN",
+      "status": "open",
+      "family": "infrastructure",
+      "severity": "low",
+      "relevance": "Triton/Gluon in title",
+      "labels": [],
+      "assignees": [
+        "azaidy"
+      ],
+      "updatedAt": "2025-12-18T15:56:19Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": []
+    },
+    {
+      "number": 1051,
+      "title": "[Issue]: module 'torch._C' has no attribute '_PYBIND11_COMPILER_TYPE'",
+      "url": "https://github.com/ROCm/aiter/issues/1051",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "infrastructure",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [],
+      "updatedAt": "2025-09-26T04:20:26Z",
+      "closedAt": "2025-09-26T04:20:03Z",
+      "prs": [],
+      "architectures": [
+        "mi300x"
+      ]
+    },
+    {
+      "number": 974,
+      "title": "[Issue]: Incorrect MXFP4 mantissa rounding",
+      "url": "https://github.com/ROCm/aiter/issues/974",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "quantization",
+      "severity": "high",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [],
+      "updatedAt": "2025-11-26T19:38:10Z",
+      "closedAt": "2025-11-26T19:38:10Z",
+      "prs": [],
+      "architectures": [
+        "mi355",
+        "mi355x"
+      ]
+    },
+    {
+      "number": 943,
+      "title": "[Issue]: `flash_attn_func` and `flash_attn_varlen_func` numerical divergence with `torch.compile`",
+      "url": "https://github.com/ROCm/aiter/issues/943",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "attention",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [],
+      "updatedAt": "2025-09-09T12:15:46Z",
+      "closedAt": "2025-09-09T12:15:46Z",
+      "prs": [],
+      "architectures": [
+        "mi300x",
+        "mi355x"
+      ]
+    },
+    {
+      "number": 785,
+      "title": "[Issue]: Kernel fusion issues with torch.compile (and possibly gradient checkpointing)",
+      "url": "https://github.com/ROCm/aiter/issues/785",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "infrastructure",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "fangche123"
+      ],
+      "updatedAt": "2026-11-23T13:06:26Z",
+      "closedAt": "2026-11-19T06:03:14Z",
+      "prs": [],
+      "architectures": [
+        "mi300x",
+        "mi300x"
+      ]
+    },
+    {
+      "number": 726,
+      "title": "[Feature]: decode MLA kernel support nhead=8",
+      "url": "https://github.com/ROCm/aiter/issues/726",
+      "state": "OPEN",
+      "status": "open",
+      "family": "attention",
+      "severity": "high",
+      "relevance": "Triton/Gluon in body",
+      "labels": [
+        "High Priority"
+      ],
+      "assignees": [
+        "valarLip",
+        "coderfeli"
+      ],
+      "updatedAt": "2026-01-20T08:26:46Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": [
+        "mi355"
+      ]
+    },
+    {
+      "number": 593,
+      "title": "[Feature]: Make kernel benchmarks feature-complete & add them to CI",
+      "url": "https://github.com/ROCm/aiter/issues/593",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "infrastructure",
+      "severity": "low",
+      "relevance": "Triton/Gluon in body",
+      "labels": [
+        "enhancement"
+      ],
+      "assignees": [
+        "willzhou-amd"
+      ],
+      "updatedAt": "2025-06-30T18:24:05Z",
+      "closedAt": "2025-06-30T18:24:05Z",
+      "prs": [],
+      "architectures": [
+        "mi300"
+      ]
+    },
+    {
+      "number": 427,
+      "title": "[Feature]: Strongly suggest add SHAPE+DEVICE+DTYPE CHECK before kernel invoke",
+      "url": "https://github.com/ROCm/aiter/issues/427",
+      "state": "OPEN",
+      "status": "open",
+      "family": "rope",
+      "severity": "low",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "rahulbatra85",
+        "Dewei-Wang-sh"
+      ],
+      "updatedAt": "2025-05-20T00:41:19Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": []
+    },
+    {
+      "number": 408,
+      "title": "[Issue]: `invalid argument for fmha_fwd` runtime error when using PREBUILD_KERNELS=1",
+      "url": "https://github.com/ROCm/aiter/issues/408",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "attention",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [
+        "slippedJim"
+      ],
+      "updatedAt": "2025-06-23T04:50:48Z",
+      "closedAt": "2025-06-23T04:50:48Z",
+      "prs": [],
+      "architectures": [
+        "mi300x",
+        "gfx942"
+      ]
+    },
+    {
+      "number": 338,
+      "title": "[Issue]: `aiter.fused_moe_bf16_asm.ck_moe_2stages` is not behaving like `aiter.asm_moe` in FP8 per tensor dynamic quantization",
+      "url": "https://github.com/ROCm/aiter/issues/338",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "moe",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [],
+      "updatedAt": "2025-04-30T00:47:07Z",
+      "closedAt": "2025-04-30T00:47:07Z",
+      "prs": [],
+      "architectures": [
+        "mi300x"
+      ]
+    },
+    {
+      "number": 289,
+      "title": "test_mha.py:test_mha_backward fails with causal=True and seqlen_q < seqlen_k",
+      "url": "https://github.com/ROCm/aiter/issues/289",
+      "state": "OPEN",
+      "status": "open",
+      "family": "infrastructure",
+      "severity": "high",
+      "relevance": "Triton/Gluon in body",
+      "labels": [
+        "bug"
+      ],
+      "assignees": [
+        "slippedJim"
+      ],
+      "updatedAt": "2026-11-23T13:19:13Z",
+      "closedAt": null,
+      "prs": [],
+      "architectures": []
+    },
+    {
+      "number": 257,
+      "title": "[Issue]: moe_ck2stages Mixtral TP8 fails",
+      "url": "https://github.com/ROCm/aiter/issues/257",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "moe",
+      "severity": "high",
+      "relevance": "Triton/Gluon in body",
+      "labels": [
+        "bug"
+      ],
+      "assignees": [
+        "junhaha666"
+      ],
+      "updatedAt": "2025-04-21T03:50:56Z",
+      "closedAt": "2025-04-14T08:55:07Z",
+      "prs": [],
+      "architectures": [
+        "mi300x"
+      ]
+    },
+    {
+      "number": 210,
+      "title": "[Help] Does branch triton_mha_fwd_kernel should suport rdna2/gfx1030 amd gpu?",
+      "url": "https://github.com/ROCm/aiter/issues/210",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "other",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in title",
+      "labels": [],
+      "assignees": [],
+      "updatedAt": "2026-11-23T13:06:28Z",
+      "closedAt": "2026-11-19T05:43:29Z",
+      "prs": [],
+      "architectures": [
+        "gfx1030"
+      ]
+    },
+    {
+      "number": 91,
+      "title": "[Issue]: mixtral 8x7b fp8 tp1 performance degraded with aiter",
+      "url": "https://github.com/ROCm/aiter/issues/91",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "other",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [],
+      "updatedAt": "2025-03-24T02:44:17Z",
+      "closedAt": "2025-03-24T02:44:16Z",
+      "prs": [],
+      "architectures": [
+        "mi300x"
+      ]
+    },
+    {
+      "number": 75,
+      "title": "deepseek-v3/R1 tech path",
+      "url": "https://github.com/ROCm/aiter/issues/75",
+      "state": "CLOSED",
+      "status": "fixed",
+      "family": "other",
+      "severity": "medium",
+      "relevance": "Triton/Gluon in body",
+      "labels": [],
+      "assignees": [],
+      "updatedAt": "2025-05-13T00:25:01Z",
+      "closedAt": "2025-05-13T00:25:01Z",
+      "prs": [],
+      "architectures": []
+    }
+  ]
+}
