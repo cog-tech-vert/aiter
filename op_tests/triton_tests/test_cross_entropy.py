@@ -17,7 +17,7 @@ from aiter.ops.triton.cross_entropy import (
     cross_entropy_forward_chunked,
 )
 
-# ── helpers ──────────────────────────────────────────────────────────
+# -- helpers ----------------------------------------------------------
 
 
 def _ref_forward(logits_2d, target_1d, label_smoothing, reduce_loss, ignore_idx):
@@ -32,7 +32,7 @@ def _ref_forward(logits_2d, target_1d, label_smoothing, reduce_loss, ignore_idx)
     )
 
 
-# ── forward correctness ──────────────────────────────────────────────
+# -- forward correctness ----------------------------------------------
 
 
 @pytest.mark.parametrize("V", [128, 32001])  # aligned + large non-aligned
@@ -194,7 +194,7 @@ def test_cross_entropy_forward_nonaligned_vocab(V):
     torch.testing.assert_close(loss_triton.float(), ref.float(), atol=1e-3, rtol=1e-3)
 
 
-# ── input-layout robustness ──────────────────────────────────────────
+# -- input-layout robustness ------------------------------------------
 
 
 @pytest.mark.parametrize("chunked", [False, True])
@@ -246,7 +246,32 @@ def test_cross_entropy_all_ignored_finite_grad():
     assert grad.abs().max().item() == 0.0, "ignored rows must have zero gradient"
 
 
-# ── gradient correctness ─────────────────────────────────────────────
+@pytest.mark.parametrize("dtype", [torch.float32, torch.bfloat16])
+def test_cross_entropy_masked_first_blocks(dtype):
+    """All -inf leading logit blocks do not give NaN (ROCm/aiter#8142)."""
+    torch.manual_seed(0)
+    block = 65536 // dtype.itemsize
+    B, SQ, V = 1, 4, 2 * block + 1
+    logits = torch.randn(B, SQ, V, dtype=dtype, device="cuda")
+    logits[..., : 2 * block] = float("-inf")
+    target = torch.full((B, SQ), V - 1, device="cuda")
+    logits_ref = logits.detach().float().requires_grad_(True)
+
+    loss, grad = cross_entropy_forward(
+        logits.clone(), target, 0.0, reduce_loss=True, dist_group=None, ignore_idx=-100
+    )
+    ref = F.cross_entropy(logits_ref.reshape(B * SQ, V), target.reshape(B * SQ))
+    ref.backward()
+
+    assert torch.isfinite(loss).all(), f"loss not finite: {loss}"
+    assert not torch.isnan(grad).any(), "gradient has NaN"
+    torch.testing.assert_close(loss.float(), ref.float(), atol=1e-3, rtol=1e-3)
+    torch.testing.assert_close(
+        grad.float(), logits_ref.grad.float(), atol=1e-3, rtol=1e-3
+    )
+
+
+# -- gradient correctness ---------------------------------------------
 
 
 def test_cross_entropy_backward_grad_scale():
@@ -326,7 +351,7 @@ def test_cross_entropy_autograd_e2e():
     )
 
 
-# ── chunked forward ──────────────────────────────────────────────────
+# -- chunked forward --------------------------------------------------
 
 
 # chunk=1 fully splits; chunk=16 > B_SQ=7 exercises the last-partial-chunk path.
