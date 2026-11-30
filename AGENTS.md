@@ -28,7 +28,8 @@ and the arch (`GPU_ARCHS`, default `gfx950`). The interpreter is slow: keep
 shapes small. Gluon kernels and arch-specific codegen bugs do not run in the
 interpreter; those need the GPU.
 
-The tests in `op_tests/triton_tests/` put tensors on `cuda` and only run on the GPU.
+Most tests in `op_tests/triton_tests/` put tensors on `cuda` and only run on
+the GPU. A test that already runs without a GPU can be run with pytest here.
 
 ### GPU: outpost `runcrate-amd-mi350x` (confirm only)
 
@@ -40,6 +41,9 @@ Give it the branch and the exact test commands; it must not edit code. There:
     AITER_TRITON_ONLY=1 PYTHONPATH=$PWD /root/venv/bin/python -m pytest op_tests/triton_tests/<path> -q
 
 `/root/venv` has PyTorch for ROCm and Triton. Do not install packages there.
+aiter's CK/HIP ops are not built on this machine, so a test file that imports
+them (for example `from aiter import pertoken_quant`) cannot be collected.
+Report such a file as "not runnable on the outpost"; do not build CK there.
 Three sessions run at once; more wait in a queue. Batch the tests of one PR
 into one session. The machine's network is slow, so a session can take a
 minute or two to start.
