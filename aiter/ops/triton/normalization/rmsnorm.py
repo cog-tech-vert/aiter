@@ -369,7 +369,7 @@ class _RMSNorm2dFwdWithAdd(torch.autograd.Function):
     def forward(ctx, y, x, res_in, res_out, weight, epsilon, is_grad_enabled):
 
         is_grad = is_grad_enabled and any(
-            tensor.requires_grad for tensor in [x, weight]
+            tensor.requires_grad for tensor in [x, res_in, weight]
         )
 
         M = x.shape[0]
@@ -388,7 +388,8 @@ class _RMSNorm2dFwdWithAdd(torch.autograd.Function):
 
         dx, dg = _rmsnorm_backward(grad_output, x, weight, rsigma)
 
-        return None, dx, None, None, dg, None, None
+        # x and res_in are added before the norm, so they get the same gradient.
+        return None, dx, dx, None, dg, None, None
 
 
 def rms_norm(input: torch.Tensor, weight: torch.Tensor, epsilon: float):

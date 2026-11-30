@@ -297,6 +297,36 @@ def test_fused_add_rmsnorm(M, N, in_dtype_str):
     torch.testing.assert_close(dg_triton, dg_torch, rtol=rtol, atol=atol)
 
 
+@pytest.mark.parametrize("x_requires_grad", [True, False])
+@pytest.mark.parametrize("in_dtype_str", ["fp32", "bf16"])
+@pytest.mark.parametrize("M, N", [(2, 10), (64, 512), (873, 1245), (256, 4096)])
+def test_fused_add_rmsnorm_residual_grad(M, N, in_dtype_str, x_requires_grad):
+    in_dtype = str_to_torch_dtype[in_dtype_str]
+    torch.manual_seed(0)
+
+    x = torch.randn(M, N, device="cuda", dtype=in_dtype)
+    weight = torch.randn(N, device="cuda", dtype=in_dtype)
+    res = torch.randn(M, N, device="cuda", dtype=in_dtype)
+    dy = torch.randn(M, N, device="cuda", dtype=in_dtype)
+    x.requires_grad_(x_requires_grad)
+    res.requires_grad_(True)
+    inputs = [x, res] if x_requires_grad else [res]
+
+    y_triton, *_ = run_triton(x, weight, 1e-5, residual=res)
+    grads_triton = torch.autograd.grad(y_triton, inputs, dy, allow_unused=True)
+
+    y_torch, *_ = run_torch(x, weight, 1e-5, residual=res)
+    grads_torch = torch.autograd.grad(y_torch, inputs, dy)
+
+    if in_dtype == torch.float32:
+        atol, rtol = 1e-4, 1e-4
+    else:
+        atol, rtol = 1e-2, 1e-2
+    for g_triton, g_torch in zip(grads_triton, grads_torch):
+        assert g_triton is not None, "rmsnorm2d_fwd_with_add returned no gradient"
+        torch.testing.assert_close(g_triton, g_torch, atol=atol, rtol=rtol)
+
+
 @pytest.mark.parametrize("in_dtype_str", ["fp16", "bf16"])
 def test_fused_add_rmsnorm_gemma_norm(in_dtype_str):
     in_dtype = str_to_torch_dtype[in_dtype_str]

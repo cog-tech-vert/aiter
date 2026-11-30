@@ -211,7 +211,7 @@ class _Layernorm2dFwdWithAdd(torch.autograd.Function):
     def forward(ctx, y, x, res_in, res_out, weight, bias, eps, is_grad_enabled):
 
         is_grad = is_grad_enabled and any(
-            tensor.requires_grad for tensor in [x, weight, bias]
+            tensor.requires_grad for tensor in [x, res_in, weight, bias]
         )
 
         M = x.shape[0]
@@ -238,7 +238,8 @@ class _Layernorm2dFwdWithAdd(torch.autograd.Function):
 
         _layernorm_backward(dy, dx, dw, db, x, w, m, v)
 
-        return None, dx, None, None, dw, db, None, None
+        # x and res_in are added before the norm, so they get the same gradient.
+        return None, dx, dx, None, dw, db, None, None
 
 
 def layer_norm(
