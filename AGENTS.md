@@ -2,6 +2,7 @@
 
 PRs go to this fork only. Never open PRs, issues or comments on `ROCm/aiter`.
 Issue numbers (`#8136`) refer to `ROCm/aiter`; read them with `gh issue view N -R ROCm/aiter`.
+In PR titles, PR descriptions, comments and commit messages, write "upstream issue 8136": never `ROCm/aiter#8136`, `#8136` or the issue URL, because GitHub then posts a link to our PR on the ROCm issue.
 
 For anything under `aiter/ops/triton/` or `op_tests/triton_tests/`, read
 `aiter/ops/triton/AGENTS.md` and the files it lists before you change code.
