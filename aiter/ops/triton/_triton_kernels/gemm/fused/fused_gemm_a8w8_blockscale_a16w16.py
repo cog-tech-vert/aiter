@@ -129,6 +129,12 @@ def _fused_gemm_a8w8_blockscale_a16w16_kernel(
     if (pid_k * SPLITK_BLOCK_SIZE) < K:
 
         num_k_iter = tl.cdiv(SPLITK_BLOCK_SIZE, BLOCK_SIZE_K)
+        # The last split can end past K; skip its tiles that start at or past K.
+        # NUM_KSPLIT == 1 keeps a constexpr loop bound, which is faster.
+        if NUM_KSPLIT == 1:
+            k_end = num_k_iter
+        else:
+            k_end = tl.minimum((pid_k + 1) * num_k_iter, tl.cdiv(K, BLOCK_SIZE_K))
         acc_dtype = tl.float32 if c_fp8_ptr.type.element_ty != tl.int8 else tl.int32
 
         offs_k = tl.arange(0, BLOCK_SIZE_K)
@@ -166,9 +172,7 @@ def _fused_gemm_a8w8_blockscale_a16w16_kernel(
                 accumulator_fp8 += bias_fp8_vals[None, :]
 
             # num_stages on the loop also pipelines the scale loads.
-            for k in tl.range(
-                pid_k * num_k_iter, (pid_k + 1) * num_k_iter, num_stages=2
-            ):
+            for k in tl.range(pid_k * num_k_iter, k_end, num_stages=2):
                 if EVEN_K:
                     a = tl.load(a_fp8_ptrs)
                     b = tl.load(b_fp8_ptrs, cache_modifier=cache_modifier)
@@ -234,7 +238,7 @@ def _fused_gemm_a8w8_blockscale_a16w16_kernel(
                 )
                 accumulator_bf16 += bias_bf16_vals[None, :]
 
-            for k in range(pid_k * num_k_iter, (pid_k + 1) * num_k_iter):
+            for k in range(pid_k * num_k_iter, k_end):
                 if EVEN_K:
                     a = tl.load(a_ptrs)
                     b = tl.load(b_ptrs, cache_modifier=cache_modifier)

@@ -6,6 +6,9 @@ import torch
 import torch.nn.functional as F
 import triton
 
+from aiter.ops.triton._triton_kernels.gemm.fused.fused_gemm_a8w8_blockscale_a16w16 import (
+    _get_config,
+)
 from aiter.ops.triton.gemm.fused.fused_gemm_a8w8_blockscale_a16w16 import (
     fused_gemm_a8w8_blockscale_a16w16,
 )
@@ -127,3 +130,42 @@ def test_gemm(dtype, M, N1, N2, K, output, skip_reduce):
 
     triton.testing.assert_close(y_torch_fp8, y_triton_fp8, atol=0.1, rtol=1e-1)
     triton.testing.assert_close(y_torch_bf16, y_triton_bf16, atol=0.1, rtol=1e-1)
+
+
+@pytest.mark.parametrize(
+    "M, K, num_ksplit", [(32, 1024, 3), (32, 2304, 5), (64, 7168, 9)]
+)
+@pytest.mark.parametrize("skip_reduce", [True, False])
+def test_gemm_splitk_not_aligned(M, K, num_ksplit, skip_reduce):
+    # cdiv(K, num_ksplit) is not a multiple of BLOCK_SIZE_K. Splits once started
+    # inside a K scale group, and the last split read tiles past K.
+    N1, N2 = 512, 256
+    dtype = torch.bfloat16
+    block_shape_n, block_shape_k = block_shape
+    x_fp8, w_fp8, _, x_fp8_scale, _, w_fp8_scale, _ = (
+        generate_gemm_a8w8_blockscale_inputs(
+            M, N1, K, block_shape_n, block_shape_k, dtype=dtype
+        )
+    )
+    x_bf16, w_bf16, _, _, _ = generate_gemm_a16w16_inputs(M, N2, K, dtype)
+    y_torch_fp8, y_torch_bf16 = run_torch(
+        x_fp8, w_fp8, x_fp8_scale, w_fp8_scale, x_bf16, w_bf16, None, None, dtype
+    )
+    config = {**_get_config(M, N1, N2, K)[0], "NUM_KSPLIT": num_ksplit}
+    y_triton_fp8, y_triton_bf16 = fused_gemm_a8w8_blockscale_a16w16(
+        x_fp8,
+        w_fp8,
+        x_fp8_scale,
+        w_fp8_scale,
+        x_bf16,
+        w_bf16,
+        dtype=dtype,
+        config=config,
+        skip_reduce=skip_reduce,
+    )
+    if skip_reduce and y_triton_fp8.dim() == 3:
+        y_triton_fp8 = y_triton_fp8.sum(dim=0).to(dtype)
+        y_triton_bf16 = y_triton_bf16.sum(dim=0).to(dtype)
+
+    torch.testing.assert_close(y_torch_fp8, y_triton_fp8, atol=0.1, rtol=1e-1)
+    torch.testing.assert_close(y_torch_bf16, y_triton_bf16, atol=0.1, rtol=1e-1)
