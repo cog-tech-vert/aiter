@@ -1006,7 +1006,8 @@ def test_rope_cached_thd_2c_bwd(
 
 
 @pytest.mark.parametrize("T", [4, 1000])
-@pytest.mark.parametrize("H", [3, 5, 6, 40])
+# H=33 at T=1000 uses 4-head splits, so the last split has 3 padded heads.
+@pytest.mark.parametrize("H", [3, 5, 6, 33, 40])
 @pytest.mark.parametrize("rotate_style", [RotateStyle.NEOX, RotateStyle.GPTJ])
 @pytest.mark.parametrize("op", ["fwd_inplace", "fwd", "bwd"])
 def test_rope_cached_thd_2c_packed_qkv_non_pow2_heads(
