@@ -12,7 +12,7 @@ shard.  The test verifies that:
    corresponding columns of the single-GPU gradient after ``all_gather``.
 
 This exercises the stat-merge loop (``for i in range(1, world_size)``) and
-the ``all_gather_into_tensor`` memory layout — the paths that the single-GPU
+the ``all_gather_into_tensor`` memory layout -- the paths that the single-GPU
 tests cannot reach.
 """
 
@@ -223,6 +223,49 @@ def test_cross_entropy_tp_ignore_index(world_size: int = 2):
     )
 
 
+def test_cross_entropy_tp_masked_shards(world_size: int = 2):
+    """All-masked local vocab shards on every rank but the last do not give NaN."""
+    torch.manual_seed(5)
+    B, SQ, V = 2, 8, 512
+    assert V % world_size == 0
+    dtype = torch.bfloat16
+    device = torch.device("cuda:0")
+    V_local = V // world_size
+
+    logits = torch.randn(B, SQ, V, dtype=dtype, device=device)
+    logits[..., : (world_size - 1) * V_local] = float("-inf")
+    target = torch.randint((world_size - 1) * V_local, V, (B, SQ), device=device)
+
+    ref_loss, ref_grad = cross_entropy_forward(
+        logits.clone(),
+        target,
+        label_smoothing=0.0,
+        reduce_loss=True,
+        dist_group=None,
+        ignore_idx=-100,
+    )
+    ref_loss = ref_loss.item()
+    ref_grad = ref_grad.cpu().float()
+
+    init_method = get_distributed_init_method(get_ip(), get_open_port())
+    results = _run_tp(world_size, logits, target, -100, True, init_method)
+
+    for rank, (loss_val, grad_shard) in enumerate(results):
+        assert abs(loss_val - ref_loss) < 1e-2, (
+            f"rank {rank}: TP loss {loss_val:.6f} != ref {ref_loss:.6f} "
+            "with masked shards"
+        )
+        ref_cols = ref_grad[..., rank * V_local : (rank + 1) * V_local]
+        assert not grad_shard.isnan().any(), f"rank {rank}: gradient has NaN"
+        diff = (grad_shard.float() - ref_cols).abs().max().item()
+        assert diff < 1e-2, f"rank {rank}: max grad diff {diff:.4e} exceeds tolerance"
+
+    print(
+        f"PASSED test_cross_entropy_tp_masked_shards  "
+        f"world_size={world_size}  ref={ref_loss:.6f}"
+    )
+
+
 if __name__ == "__main__":
     import argparse
 
@@ -243,6 +286,7 @@ if __name__ == "__main__":
         test_cross_entropy_tp_loss(n)
         test_cross_entropy_tp_grad(n)
         test_cross_entropy_tp_ignore_index(n)
+        test_cross_entropy_tp_masked_shards(n)
         print("\nAll TP cross-entropy tests PASSED.")
     except Exception as e:  # noqa: BLE001
         print(f"\nTEST FAILED: {e}")

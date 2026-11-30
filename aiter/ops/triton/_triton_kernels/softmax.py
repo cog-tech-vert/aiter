@@ -37,9 +37,11 @@ def _softmax_kernel_online(
         )  # load block
         m_p = tl.max(row_block, axis=0)  # find block max
         m_p = tl.maximum(m, m_p)  # Find new max across all blocks so far
-        row_sum = row_sum * tl.exp(m - m_p)  # Adjust previous sum
+        # A -inf max means no finite value yet: subtract 0 to avoid -inf - -inf.
+        m_safe = tl.where(m_p == -float("inf"), 0.0, m_p)
+        row_sum = row_sum * tl.exp(m - m_safe)  # Adjust previous sum
         row_sum += tl.sum(
-            tl.exp(row_block - m_p)
+            tl.exp(row_block - m_safe)
         )  # Add to exponentiated sum of this block
         m = m_p  # save max
 

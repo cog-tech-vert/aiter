@@ -7,12 +7,12 @@
 
 Three kernels are provided:
 
-1. ``_ce_local_softmax_stats_kernel`` — per-rank online softmax to compute local
+1. ``_ce_local_softmax_stats_kernel`` -- per-rank online softmax to compute local
    ``max``, ``denominator``, and ``X_y`` (the logit at the target index).
-2. ``_ce_fused_loss_grad_kernel`` — merges per-rank softmax stats (after
+2. ``_ce_fused_loss_grad_kernel`` -- merges per-rank softmax stats (after
    ``all_gather``), computes the loss, and writes the gradient into the
    logits tensor in-place.
-3. ``_ce_grad_scale_kernel`` — element-wise multiply for the backward pass
+3. ``_ce_grad_scale_kernel`` -- element-wise multiply for the backward pass
    (scales the stored gradient by ``grad_output``).
 """
 
@@ -22,7 +22,7 @@ import triton.language as tl
 from aiter.ops.triton.utils._triton.kernel_repr import make_kernel_repr
 
 # repr keys are the integer/bool constexprs that select the compiled variant;
-# label_smoothing (a float) is intentionally excluded — a fractional value would
+# label_smoothing (a float) is intentionally excluded -- a fractional value would
 # put a "." in the trace name.
 _ce_local_softmax_stats_kernel_repr = make_kernel_repr(
     "_ce_local_softmax_stats_kernel", ["BLOCK_SIZE"]
@@ -48,9 +48,9 @@ def _ce_local_softmax_stats_kernel(
     """Compute per-rank softmax statistics for one row.
 
     For each row (program), computes:
-      - ``m``   — row-wise max of logits on this TP rank
-      - ``d``   — sum of exp(x - m) for the local logit shard
-      - ``X_y`` — the logit value at the target token index (if it falls on
+      - ``m``   -- row-wise max of logits on this TP rank
+      - ``d``   -- sum of exp(x - m) for the local logit shard
+      - ``X_y`` -- the logit value at the target token index (if it falls on
                    this rank, otherwise ``-inf``)
 
     The three scalars are written contiguously so that a subsequent
@@ -77,7 +77,9 @@ def _ce_local_softmax_stats_kernel(
         )
         blk_max = tl.max(blk)
         m_new = tl.maximum(m, blk_max)
-        d = d * tl.exp(m - m_new) + tl.sum(tl.exp(blk - m_new))
+        # A -inf max means no finite logit yet: subtract 0 to avoid -inf - -inf.
+        m_safe = tl.where(m_new == float("-inf"), 0.0, m_new)
+        d = d * tl.exp(m - m_safe) + tl.sum(tl.exp(blk - m_safe))
         m = m_new
 
     tl.store(m_d_Xy_ptr + base, m)
@@ -144,15 +146,16 @@ def _ce_fused_loss_grad_kernel(
         m_new = tl.load(ptr)
         d_new = tl.load(ptr + m_d_Xy_stride)
         Xy_new = tl.load(ptr + 2 * m_d_Xy_stride)
-        d = d * tl.exp(m - tl.maximum(m, m_new)) + d_new * tl.exp(
-            m_new - tl.maximum(m, m_new)
-        )
-        m = tl.maximum(m, m_new)
+        m_max = tl.maximum(m, m_new)
+        # Ranks with an all-masked shard have m = -inf and d = 0.
+        m_safe = tl.where(m_max == float("-inf"), 0.0, m_max)
+        d = d * tl.exp(m - m_safe) + d_new * tl.exp(m_new - m_safe)
+        m = m_max
         # Recover the target logit by max across ranks: only the owning rank
         # loaded the real X_y; every other rank wrote -inf (see the stats
         # kernel), so the max picks the true value. A genuinely -inf target
         # logit (a masked vocab entry) is indistinguishable from "not my
-        # shard" — an accepted limitation of the sentinel.
+        # shard" -- an accepted limitation of the sentinel.
         ori_Xy = tl.maximum(ori_Xy, Xy_new)
 
     n_valid: tl.float32 = 1.0
@@ -165,7 +168,7 @@ def _ce_fused_loss_grad_kernel(
     # local_y: target column offset within this rank's shard.
     # When y is not on this rank, local_y falls outside [0, n_cols), so no lane
     # in tl.arange(0, BLOCK_SIZE) will ever equal it and the correction below
-    # adds 0 everywhere — no explicit rank guard is needed.
+    # adds 0 everywhere -- no explicit rank guard is needed.
     local_y = y - rank * n_cols
 
     for i in range(0, n_cols, BLOCK_SIZE):
