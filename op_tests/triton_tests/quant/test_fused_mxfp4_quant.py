@@ -130,7 +130,7 @@ def generate_fused_rms_quant_data(
 
 @pytest.mark.parametrize("B", [1, 4, 16, 32, 1000, 10000])
 @pytest.mark.parametrize("M", [32, 64])
-@pytest.mark.parametrize("N", [32, 64, 128])
+@pytest.mark.parametrize("N", [32, 64, 96, 128, 160])
 @pytest.mark.parametrize("dtype", [torch.float16, torch.bfloat16, torch.float32])
 def test_flatten_quant(B: int, M: int, N: int, dtype):
 
@@ -148,6 +148,13 @@ def test_flatten_quant(B: int, M: int, N: int, dtype):
 
     torch.testing.assert_close(triton_scale, torch_scale)
     torch.testing.assert_close(triton_out, torch_out)
+
+
+@pytest.mark.parametrize("N", [16, 48, 80])
+def test_flatten_quant_rejects_partial_block(N: int):
+    x = torch.randn((2, 3, N), dtype=torch.bfloat16, device="cuda")
+    with pytest.raises(ValueError, match="multiple of 32"):
+        fused_flatten_mxfp4_quant(x)
 
 
 @pytest.mark.parametrize(

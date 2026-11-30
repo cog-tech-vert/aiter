@@ -337,11 +337,19 @@ def fused_flatten_mxfp4_quant(
     Returns:
     - out: The output matrix with shape (M, (N1 * N2) // 2).
     - out_block_scales: The output matrix with shape (M, cdiv(N1 * N2, MXFP4_QUANT_BLOCK_SIZE)).
+
+    Limits:
+    - N2 must be a multiple of 32, the MXFP4 quantization block size.
     """
     _LOGGER.info("FUSED_FLATTEN_MXFP4_QUANT: x=%s", tuple(x.shape))
     M, N1, N2 = x.shape
 
     MXFP4_QUANT_BLOCK_SIZE = 32
+    if N2 % MXFP4_QUANT_BLOCK_SIZE != 0:
+        raise ValueError(
+            f"N2 ({N2}) must be a multiple of {MXFP4_QUANT_BLOCK_SIZE}: "
+            "a quantization block must not span two N1 rows."
+        )
     BLOCK_SIZE_N2 = max(triton.next_power_of_2(N2), MXFP4_QUANT_BLOCK_SIZE)
     N = N1 * N2
     out = torch.empty((M, N // 2), dtype=torch.uint8, device=x.device)
