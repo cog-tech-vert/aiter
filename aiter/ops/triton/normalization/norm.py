@@ -87,6 +87,7 @@ def _layernorm_backward(
     rsigma: torch.Tensor,
 ):
 
+    dy = dy.contiguous()
     M, N = x.shape
     # calculate dw and db separately when M is small
     IGNORE_DW_DB_IN_FUSED = M <= 512

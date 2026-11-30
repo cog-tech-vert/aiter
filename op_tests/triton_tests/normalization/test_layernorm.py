@@ -212,10 +212,11 @@ def test_fused_add_layernorm(M, N, dtype_str, eps=1e-5):
     torch.testing.assert_close(dw_triton, dw_torch, rtol=rtol, atol=atol)
 
 
+@pytest.mark.parametrize("sum_loss", [False, True])
 @pytest.mark.parametrize("x_requires_grad", [True, False])
 @pytest.mark.parametrize("dtype_str", ["fp32", "bf16"])
 @pytest.mark.parametrize("M, N", [(1, 4), (2, 128), (128, 2), (1, 359)])
-def test_fused_add_layernorm_residual_grad(M, N, dtype_str, x_requires_grad):
+def test_fused_add_layernorm_residual_grad(M, N, dtype_str, x_requires_grad, sum_loss):
     dtype = str_to_torch_dtype[dtype_str]
     eps = 1e-5
     torch.manual_seed(0)
@@ -225,6 +226,9 @@ def test_fused_add_layernorm_residual_grad(M, N, dtype_str, x_requires_grad):
     w = torch.rand((N,), dtype=dtype, device="cuda")
     b = torch.rand((N,), dtype=dtype, device="cuda")
     dy = 0.1 * torch.randn(M, N, device="cuda", dtype=dtype)
+    if sum_loss:
+        # The gradient of y.sum() is a zero-stride expanded tensor.
+        dy = torch.full((1, 1), 0.1, device="cuda", dtype=dtype).expand(M, N)
     x.requires_grad_(x_requires_grad)
     res.requires_grad_(True)
     inputs = [x, res] if x_requires_grad else [res]
