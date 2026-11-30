@@ -492,7 +492,7 @@ def test_contexted_kv_attention_alibi(
 def test_contexted_kv_attention_default_sm_scale(max_seq_len: int) -> None:
     # sm_scale=None must give the same result as sm_scale=1/sqrt(head_size).
     # max_seq_len=1 runs the decode kernel, 16 runs the prefill kernel.
-    device = "cuda:0"
+    device = "cuda"
     (
         query,
         k,
