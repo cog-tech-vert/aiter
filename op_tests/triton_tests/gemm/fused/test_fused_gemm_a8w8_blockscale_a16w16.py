@@ -149,5 +149,5 @@ def test_gemm_scale_group_per_k_tile(M):
         x_fp8, w_fp8, x_fp8_scale, w_fp8_scale, x_bf16, w_bf16, None, None, dtype
     )
 
-    triton.testing.assert_close(y_torch_fp8, y_triton_fp8, atol=0.1, rtol=1e-1)
-    triton.testing.assert_close(y_torch_bf16, y_triton_bf16, atol=0.1, rtol=1e-1)
+    torch.testing.assert_close(y_torch_fp8, y_triton_fp8, atol=0.1, rtol=1e-1)
+    torch.testing.assert_close(y_torch_bf16, y_triton_bf16, atol=0.1, rtol=1e-1)
