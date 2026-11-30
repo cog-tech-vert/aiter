@@ -582,9 +582,10 @@ def fused_flatten_fp8_group_quant(
         if torch.is_floating_point(out)
         else torch.iinfo(out.dtype).max
     )
+    segment_aligned = N2 % group_size == 0
     grid = (
         M,
-        N1,
+        N1 if segment_aligned else triton.cdiv(N, BLOCK_SIZE_N2),
     )
     _fused_flatten_fp8_group_quant_kernel[grid](
         x,
@@ -593,9 +594,11 @@ def fused_flatten_fp8_group_quant(
         *x.stride(),
         *out.stride(),
         *out_block_scales.stride(),
+        N1,
         N2,
         BLOCK_SIZE_N2=BLOCK_SIZE_N2,
         QUANT_BLOCK_SIZE=group_size,
+        SEGMENT_ALIGNED=segment_aligned,
         DTYPE_MAX=DTYPE_MAX,
         DTYPE_MIN=-DTYPE_MAX,
     )
