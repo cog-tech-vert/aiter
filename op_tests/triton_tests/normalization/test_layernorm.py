@@ -228,6 +228,40 @@ def test_layernorm_backward_strided(M, N, dy_layout, x_layout, dtype_str, eps=1e
         )
 
 
+@pytest.mark.parametrize("dtype_str", ["fp32", "bf16"])
+@pytest.mark.parametrize("dy_layout", ["expand_row", "row_strided"])
+@pytest.mark.parametrize("M, N", [(4, 16), (600, 32)])
+def test_fused_add_layernorm_backward_strided(M, N, dy_layout, dtype_str, eps=1e-5):
+    dtype = str_to_torch_dtype[dtype_str]
+    torch.manual_seed(0)
+    x = torch.randn(M, N, dtype=dtype, device="cuda", requires_grad=True)
+    res = torch.randn(M, N, dtype=dtype, device="cuda")
+    w = torch.randn(N, dtype=dtype, device="cuda", requires_grad=True)
+    b = torch.randn(N, dtype=dtype, device="cuda", requires_grad=True)
+    dy = _make_grad(dy_layout, M, N, dtype)
+
+    y_triton, *_ = run_triton(x, w, b, eps, residual=res)
+    grads_triton = torch.autograd.grad(y_triton, (x, w, b), dy)
+    # d(x + res)/dx is the identity, so the reference normalizes the rounded sum.
+    x_ref, w_ref, b_ref = [
+        t.detach().float().requires_grad_(True) for t in (x + res, w, b)
+    ]
+    grads_torch = torch.autograd.grad(
+        F.layer_norm(x_ref, (N,), w_ref, b_ref, eps),
+        (x_ref, w_ref, b_ref),
+        dy.float(),
+    )
+
+    if dtype == torch.float32:
+        atol, rtol = 1e-4, 1e-4
+    else:
+        atol, rtol = 5e-2, 5e-2
+    for name, got, ref in zip(("dx", "dw", "db"), grads_triton, grads_torch):
+        torch.testing.assert_close(
+            got.float(), ref, atol=atol, rtol=rtol, msg=lambda m, n=name: f"{n}: {m}"
+        )
+
+
 # pytest
 @pytest.mark.parametrize("dtype_str", ["fp32", "fp16", "bf16"])
 @pytest.mark.parametrize(

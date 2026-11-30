@@ -88,6 +88,9 @@ def _layernorm_backward(
 ):
 
     M, N = x.shape
+    assert (
+        dy.shape == x.shape
+    ), f"dy shape {tuple(dy.shape)} != x shape {tuple(x.shape)}"
     # The kernels index columns with unit stride; rows use each tensor's own stride.
     if dy.stride(-1) != 1:
         dy = dy.contiguous()
