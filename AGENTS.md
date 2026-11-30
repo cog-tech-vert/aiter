@@ -44,7 +44,8 @@ Give it the branch and the exact test commands; it must not edit code. There:
 aiter's CK/HIP ops are not built on this machine, so a test file that imports
 them (for example `from aiter import pertoken_quant`) cannot be collected.
 Report such a file as "not runnable on the outpost"; do not build CK there.
-Three sessions run at once; more wait in a queue. Batch the tests of one PR
+Three sessions run at once; more wait in a queue. A session holds its slot
+until it is terminated, so terminate the outpost child as soon as it reports. Batch the tests of one PR
 into one session. The machine's network is slow, so a session can take a
 minute or two to start.
 
