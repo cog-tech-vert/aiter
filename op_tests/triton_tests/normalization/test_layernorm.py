@@ -212,11 +212,22 @@ def test_fused_add_layernorm(M, N, dtype_str, eps=1e-5):
     torch.testing.assert_close(dw_triton, dw_torch, rtol=rtol, atol=atol)
 
 
-@pytest.mark.parametrize("sum_loss", [False, True])
+def make_grad(M, N, dtype, layout):
+    if layout == "expanded":
+        # The gradient of y.sum() has zero strides.
+        return torch.full((1, 1), 0.1, device="cuda", dtype=dtype).expand(M, N)
+    if layout == "transposed":
+        return 0.1 * torch.randn(N, M, device="cuda", dtype=dtype).t()
+    if layout == "padded":
+        return 0.1 * torch.randn(M, N + 8, device="cuda", dtype=dtype)[:, :N]
+    return 0.1 * torch.randn(M, N, device="cuda", dtype=dtype)
+
+
+@pytest.mark.parametrize("dy_layout", ["dense", "expanded", "transposed", "padded"])
 @pytest.mark.parametrize("x_requires_grad", [True, False])
 @pytest.mark.parametrize("dtype_str", ["fp32", "bf16"])
 @pytest.mark.parametrize("M, N", [(1, 4), (2, 128), (128, 2), (1, 359)])
-def test_fused_add_layernorm_residual_grad(M, N, dtype_str, x_requires_grad, sum_loss):
+def test_fused_add_layernorm_residual_grad(M, N, dtype_str, x_requires_grad, dy_layout):
     dtype = str_to_torch_dtype[dtype_str]
     eps = 1e-5
     torch.manual_seed(0)
@@ -225,10 +236,7 @@ def test_fused_add_layernorm_residual_grad(M, N, dtype_str, x_requires_grad, sum
     res = torch.randn(M, N, device="cuda", dtype=dtype)
     w = torch.rand((N,), dtype=dtype, device="cuda")
     b = torch.rand((N,), dtype=dtype, device="cuda")
-    dy = 0.1 * torch.randn(M, N, device="cuda", dtype=dtype)
-    if sum_loss:
-        # The gradient of y.sum() is a zero-stride expanded tensor.
-        dy = torch.full((1, 1), 0.1, device="cuda", dtype=dtype).expand(M, N)
+    dy = make_grad(M, N, dtype, dy_layout)
     x.requires_grad_(x_requires_grad)
     res.requires_grad_(True)
     inputs = [x, res] if x_requires_grad else [res]
@@ -246,6 +254,28 @@ def test_fused_add_layernorm_residual_grad(M, N, dtype_str, x_requires_grad, sum
     for g_triton, g_torch in zip(grads_triton, grads_torch):
         assert g_triton is not None, "layernorm2d_fwd_with_add returned no gradient"
         torch.testing.assert_close(g_triton, g_torch, atol=atol, rtol=rtol)
+
+
+@pytest.mark.parametrize("dy_layout", ["dense", "expanded", "transposed", "padded"])
+@pytest.mark.parametrize("M, N", [(1, 4), (2, 128), (128, 32), (1, 359)])
+def test_layernorm_padded_input_grad(M, N, dy_layout):
+    dtype = torch.float32
+    eps = 1e-5
+    torch.manual_seed(0)
+
+    x = torch.randn(M, N + 8, device="cuda", dtype=dtype)[:, :N]
+    x.requires_grad_(True)
+    w = torch.rand((N,), dtype=dtype, device="cuda")
+    b = torch.rand((N,), dtype=dtype, device="cuda")
+    dy = make_grad(M, N, dtype, dy_layout)
+
+    y_triton, *_ = run_triton(x, w, b, eps)
+    (dx_triton,) = torch.autograd.grad(y_triton, x, dy)
+
+    y_torch, *_ = run_torch(x, w, b, eps)
+    (dx_torch,) = torch.autograd.grad(y_torch, x, dy)
+
+    torch.testing.assert_close(dx_triton, dx_torch, atol=1e-5, rtol=1e-5)
 
 
 @pytest.mark.parametrize("dtype_str", ["fp32", "fp16", "bf16"])
