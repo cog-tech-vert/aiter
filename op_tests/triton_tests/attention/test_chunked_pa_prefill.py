@@ -189,26 +189,28 @@ def input_helper(
     kv_cache_dtype: str,
     device: str,
     use_alibi_slope: bool,
+    MIN_SEQ_LEN: int = 16,
+    input_range: float = 1e-3,
 ):
     seed_everything(0)
 
     if use_alibi_slope:
         alibi_slopes = _get_alibi_slopes(num_heads, device)
 
-    query_lens = [random.randint(16, MAX_SEQ_LEN) for _ in range(BS)]
+    query_lens = [random.randint(MIN_SEQ_LEN, MAX_SEQ_LEN) for _ in range(BS)]
     ctx_lens = [random.randint(16, MAX_CTX_LEN) for _ in range(BS)]
     seq_lens = [a + b for a, b in zip(query_lens, ctx_lens)]
     num_kv_heads = num_heads // num_queries_per_kv
 
     num_tokens = sum(query_lens)
     query = torch.empty(num_tokens, num_heads, head_size, dtype=dtype, device=device)
-    query.uniform_(-1e-3, 1e-3)
+    query.uniform_(-input_range, input_range)
     output = torch.empty(num_tokens, num_heads, head_size, dtype=dtype, device=device)
 
     kv = torch.empty(
         sum(seq_lens), 2, num_kv_heads, head_size, dtype=dtype, device=device
     )
-    kv.uniform_(-1e-3, 1e-3)
+    kv.uniform_(-input_range, input_range)
     key, value = kv.unbind(dim=1)
 
     if kv_cache_dtype == "auto":
@@ -483,3 +485,66 @@ def test_contexted_kv_attention_alibi(
     )
 
     torch.testing.assert_close(output_triton, output_torch, atol=1e-2, rtol=1e-2)
+
+
+@pytest.mark.parametrize("max_seq_len", [1, 16])
+@torch.inference_mode()
+def test_contexted_kv_attention_default_sm_scale(max_seq_len: int) -> None:
+    # sm_scale=None must give the same result as sm_scale=1/sqrt(head_size).
+    # max_seq_len=1 runs only the decode kernel, 16 also runs the prefill kernel.
+    device = "cuda:0"
+    (
+        query,
+        k,
+        v,
+        output,
+        k_cache,
+        v_cache,
+        block_table,
+        b_start_loc,
+        b_seq_len,
+        max_input_len,
+        k_scale,
+        v_scale,
+        _,
+    ) = input_helper(
+        BS=2,
+        MAX_SEQ_LEN=max_seq_len,
+        MAX_CTX_LEN=32,
+        cache_size=8,
+        block_size=16,
+        max_block_per_request=4,
+        num_heads=8,
+        head_size=64,
+        num_queries_per_kv=4,
+        dtype=torch.float16,
+        kv_cache_dtype="auto",
+        device=device,
+        use_alibi_slope=False,
+        MIN_SEQ_LEN=max_seq_len,
+        input_range=1.0,
+    )
+    output_default = output
+    output_explicit = torch.empty_like(output)
+
+    for out, sm_scale in (
+        (output_default, None),
+        (output_explicit, 1.0 / (query.shape[2] ** 0.5)),
+    ):
+        chunked_prefill_paged_decode(
+            query,
+            k,
+            v,
+            out,
+            "auto",
+            k_cache,
+            v_cache,
+            block_table,
+            b_start_loc,
+            b_seq_len,
+            max_input_len,
+            k_scale,
+            v_scale,
+            sm_scale=sm_scale,
+        )
+    torch.testing.assert_close(output_default, output_explicit, atol=1e-3, rtol=1e-3)
