@@ -9,6 +9,7 @@ from aiter.ops.triton._triton_kernels.gemm.fused.fused_gemm_a8w8_blockscale_a16w
     _fused_gemm_a8w8_blockscale_a16w16_reduce_kernel,
     _get_config,
 )
+from aiter.ops.triton.utils.gemm_config_utils import compute_splitk_params
 from aiter.ops.triton.utils.logger import AiterTritonLogger
 
 _LOGGER = AiterTritonLogger()
@@ -87,13 +88,17 @@ def fused_gemm_a8w8_blockscale_a16w16(
     if config is None:
         config, _ = _get_config(M, N_fp8, N_bf16, K)
 
+    # Splits must start on a BLOCK_SIZE_K boundary, so that tiles do not cross
+    # K scale groups. Normalizing can lower NUM_KSPLIT, so size the outputs
+    # afterwards.
+    compute_splitk_params(config, K)
+
     if y_fp8 is None and (config["NUM_KSPLIT"] == 1 or not skip_reduce):
         y_fp8 = torch.empty((M, N_fp8), dtype=dtype, device=x_fp8.device)
 
     if y_bf16 is None and (config["NUM_KSPLIT"] == 1 or not skip_reduce):
         y_bf16 = torch.empty((M, N_bf16), dtype=dtype, device=x_bf16.device)
 
-    config["SPLITK_BLOCK_SIZE"] = triton.cdiv(K, config["NUM_KSPLIT"])
     if config["NUM_KSPLIT"] > 1:
         y_fp8_pp = torch.empty(
             (config["NUM_KSPLIT"], M, N_fp8),
@@ -108,12 +113,6 @@ def fused_gemm_a8w8_blockscale_a16w16(
     else:
         y_fp8_pp = None
         y_bf16_pp = None
-
-    if config["BLOCK_SIZE_K"] > config["SPLITK_BLOCK_SIZE"]:
-        config["BLOCK_SIZE_K"] = triton.next_power_of_2(config["SPLITK_BLOCK_SIZE"])
-        if config["BLOCK_SIZE_K"] > config["SPLITK_BLOCK_SIZE"]:
-            config["BLOCK_SIZE_K"] = config["BLOCK_SIZE_K"] // 4
-    config["BLOCK_SIZE_K"] = max(config["BLOCK_SIZE_K"], 16)
 
     # Scale block sizes
     # TODO: need a better way to pass scale block sizes around
