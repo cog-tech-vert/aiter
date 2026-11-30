@@ -212,6 +212,38 @@ def test_fused_add_layernorm(M, N, dtype_str, eps=1e-5):
     torch.testing.assert_close(dw_triton, dw_torch, rtol=rtol, atol=atol)
 
 
+@pytest.mark.parametrize("x_requires_grad", [True, False])
+@pytest.mark.parametrize("dtype_str", ["fp32", "bf16"])
+@pytest.mark.parametrize("M, N", [(1, 4), (2, 128), (128, 2), (1, 359)])
+def test_fused_add_layernorm_residual_grad(M, N, dtype_str, x_requires_grad):
+    dtype = str_to_torch_dtype[dtype_str]
+    eps = 1e-5
+    torch.manual_seed(0)
+
+    x = torch.randn(M, N, device="cuda", dtype=dtype)
+    res = torch.randn(M, N, device="cuda", dtype=dtype)
+    w = torch.rand((N,), dtype=dtype, device="cuda")
+    b = torch.rand((N,), dtype=dtype, device="cuda")
+    dy = 0.1 * torch.randn(M, N, device="cuda", dtype=dtype)
+    x.requires_grad_(x_requires_grad)
+    res.requires_grad_(True)
+    inputs = [x, res] if x_requires_grad else [res]
+
+    y_triton, *_ = run_triton(x, w, b, eps, residual=res)
+    grads_triton = torch.autograd.grad(y_triton, inputs, dy, allow_unused=True)
+
+    y_torch, *_ = run_torch(x, w, b, eps, residual=res)
+    grads_torch = torch.autograd.grad(y_torch, inputs, dy)
+
+    if dtype == torch.float32:
+        atol, rtol = 1e-5, 1e-5
+    else:
+        atol, rtol = 1e-2, 1e-2
+    for g_triton, g_torch in zip(grads_triton, grads_torch):
+        assert g_triton is not None, "layernorm2d_fwd_with_add returned no gradient"
+        torch.testing.assert_close(g_triton, g_torch, atol=atol, rtol=rtol)
+
+
 @pytest.mark.parametrize("dtype_str", ["fp32", "fp16", "bf16"])
 @pytest.mark.parametrize("scale_dtype_str", ["fp32"])
 @pytest.mark.parametrize(
