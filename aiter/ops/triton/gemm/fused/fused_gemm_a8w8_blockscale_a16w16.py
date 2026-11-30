@@ -119,6 +119,10 @@ def fused_gemm_a8w8_blockscale_a16w16(
     # TODO: need a better way to pass scale block sizes around
     config["GROUP_K"] = triton.next_power_of_2(triton.cdiv(K, w_fp8_scale.shape[0]))
     config["GROUP_N"] = triton.next_power_of_2(triton.cdiv(N_fp8, w_fp8_scale.shape[1]))
+    # The kernel loads one scale for each K tile.
+    assert (
+        config["BLOCK_SIZE_K"] <= config["GROUP_K"] or w_fp8_scale.shape[0] == 1
+    ), "BLOCK_SIZE_K must not be larger than GROUP_K"
 
     # grid = (config["NUM_KSPLIT"], triton.cdiv(M, config["BLOCK_SIZE_M"]) * triton.cdiv(N, config["BLOCK_SIZE_N"]),)
     grid = lambda META: (
