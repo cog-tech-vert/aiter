@@ -87,9 +87,6 @@ def _layernorm_backward(
     rsigma: torch.Tensor,
 ):
 
-    # The kernels index dx, dy and x with one row stride.
-    dy = dy.contiguous()
-    x = x.contiguous()
     M, N = x.shape
     # calculate dw and db separately when M is small
     IGNORE_DW_DB_IN_FUSED = M <= 512
@@ -201,7 +198,7 @@ class _LayerNorm(torch.autograd.Function):
 
         dw = torch.empty((N,), dtype=w.dtype, device=w.device)
         db = torch.empty((N,), dtype=w.dtype, device=w.device)
-        dx = torch.empty_like(dy, memory_format=torch.contiguous_format)
+        dx = torch.empty_like(dy)
 
         _layernorm_backward(dy, dx, dw, db, x, w, m, v)
 
@@ -237,7 +234,7 @@ class _Layernorm2dFwdWithAdd(torch.autograd.Function):
 
         dw = torch.empty((N,), dtype=w.dtype, device=w.device)
         db = torch.empty((N,), dtype=w.dtype, device=w.device)
-        dx = torch.empty_like(dy, memory_format=torch.contiguous_format)
+        dx = torch.empty_like(dy)
 
         _layernorm_backward(dy, dx, dw, db, x, w, m, v)
 
