@@ -462,21 +462,23 @@ def _fused_flatten_mxfp4_quant(
     out = tl.ravel(out)
     out_block_scales = tl.ravel(out_block_scales)
 
+    # Segments start at the logical width N2, not at the padded block width.
     half_block_offs = tl.arange(0, BLOCK_SIZE_N2 // 2)
     tl.store(
         out_ptr
         + m * out_stride_m
-        + (n1 * (BLOCK_SIZE_N2 // 2) + half_block_offs) * out_stride_n,
+        + (n1 * (N2 // 2) + half_block_offs) * out_stride_n,
         out,
         mask=half_block_offs < (N2 // 2),
     )
+    num_scales_n2 = tl.cdiv(N2, MXFP4_QUANT_BLOCK_SIZE)
     block_scale_offs = tl.arange(0, NUM_QUANT_BLOCKS)
     tl.store(
         out_scales_ptr
         + m * out_scales_stride_m
-        + (n1 * NUM_QUANT_BLOCKS + block_scale_offs) * out_scales_stride_n,
+        + (n1 * num_scales_n2 + block_scale_offs) * out_scales_stride_n,
         out_block_scales,
-        mask=block_scale_offs < tl.cdiv(N2, MXFP4_QUANT_BLOCK_SIZE),
+        mask=block_scale_offs < num_scales_n2,
     )
 
 
