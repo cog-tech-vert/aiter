@@ -59,7 +59,7 @@ def fused_rms_fp8_per_tensor_static_quant(
     BLOCK_SIZE_N = triton.next_power_of_2(N1)
     if inp2 is not None:
         M2, N2 = inp2.shape
-        BLOCK_SIZE_N = triton.next_power_of_2(N2)
+        BLOCK_SIZE_N = max(triton.next_power_of_2(N2), BLOCK_SIZE_N)
         assert (
             M == M2
         ), "The leading dimension should be identical between inp1 and inp2"
