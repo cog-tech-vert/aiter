@@ -428,6 +428,7 @@ _fused_flatten_fp8_group_quant_repr = make_kernel_repr(
     [
         "BLOCK_SIZE_N2",
         "QUANT_BLOCK_SIZE",
+        "SEGMENT_ALIGNED",
     ],
 )
 
@@ -444,25 +445,40 @@ def _fused_flatten_fp8_group_quant_kernel(
     out_stride_n,
     out_scales_stride_m,
     out_scales_stride_n,
+    N1,
     N2,
     BLOCK_SIZE_N2: tl.constexpr,
     QUANT_BLOCK_SIZE: tl.constexpr,
+    SEGMENT_ALIGNED: tl.constexpr,
     DTYPE_MAX: tl.constexpr,
     DTYPE_MIN: tl.constexpr,
 ):
     m = tl.program_id(0)
-    n1 = tl.program_id(1)
+    pid_n = tl.program_id(1)
 
     NUM_QUANT_BLOCKS: tl.constexpr = BLOCK_SIZE_N2 // QUANT_BLOCK_SIZE
-    # In the flattened (M, N1 * N2) output, each n1 segment is exactly N2 wide
-    # (not BLOCK_SIZE_N2), so stride between n1 segments must use N2 — otherwise
-    # non-power-of-2 N2 (e.g. 7168) over-strides the output (and at the last n1
-    # walks past the row boundary, causing OOB writes).
-    n2_groups = tl.cdiv(N2, QUANT_BLOCK_SIZE)
+    block_offs = tl.arange(0, BLOCK_SIZE_N2)
+    block_scale_offs = tl.arange(0, NUM_QUANT_BLOCKS)
 
-    n2_offs = tl.arange(0, BLOCK_SIZE_N2)
-    x_mask = n2_offs < N2
-    x_offs = m * x_stride_m + n1 * x_stride_n1 + n2_offs * x_stride_n2
+    if SEGMENT_ALIGNED:
+        # N2 is a multiple of QUANT_BLOCK_SIZE: one program quantizes one n1 segment.
+        n2_groups = N2 // QUANT_BLOCK_SIZE
+        x_mask = block_offs < N2
+        x_offs = m * x_stride_m + pid_n * x_stride_n1 + block_offs * x_stride_n2
+        flat_offs = pid_n * N2 + block_offs
+        scale_offs = pid_n * n2_groups + block_scale_offs
+        scale_mask = block_scale_offs < n2_groups
+    else:
+        # Groups cross n1 segment boundaries: index over the flattened N1 * N2 row.
+        N = N1 * N2
+        flat_offs = pid_n * BLOCK_SIZE_N2 + block_offs
+        x_mask = flat_offs < N
+        n1_offs = flat_offs // N2
+        n2_offs = flat_offs - n1_offs * N2
+        x_offs = m * x_stride_m + n1_offs * x_stride_n1 + n2_offs * x_stride_n2
+        scale_offs = pid_n * NUM_QUANT_BLOCKS + block_scale_offs
+        scale_mask = scale_offs < tl.cdiv(N, QUANT_BLOCK_SIZE)
+
     x = tl.load(x_ptr + x_offs, mask=x_mask, other=0.0)
 
     out, out_block_scales = _fp8_quant_op(
@@ -472,17 +488,14 @@ def _fused_flatten_fp8_group_quant_kernel(
     out_block_scales = tl.ravel(out_block_scales)
 
     tl.store(
-        out_ptr + m * out_stride_m + (n1 * N2 + n2_offs) * out_stride_n,
+        out_ptr + m * out_stride_m + flat_offs * out_stride_n,
         out.to(out_ptr.dtype.element_ty),
         mask=x_mask,
     )
-    block_scale_offs = tl.arange(0, NUM_QUANT_BLOCKS)
     tl.store(
-        out_scales_ptr
-        + m * out_scales_stride_m
-        + (n1 * n2_groups + block_scale_offs) * out_scales_stride_n,
+        out_scales_ptr + m * out_scales_stride_m + scale_offs * out_scales_stride_n,
         out_block_scales.to(out_scales_ptr.dtype.element_ty),
-        mask=block_scale_offs < n2_groups,
+        mask=scale_mask,
     )
 
 
