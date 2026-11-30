@@ -61,10 +61,9 @@ def per_tensor_fp8_static_quant(x, dtype_quant, x_scale):
 
 def upcast(x, s, dtype, group_size=128):
     x_N = x.shape[1]
-    x = x.reshape(-1, x_N // group_size, group_size).to(torch.float32) * s.reshape(
-        -1, s.shape[1], 1
-    )
-    x = x.reshape(-1, x_N)
+    # Expand scales per column so a partial last group works.
+    s = s.reshape(-1, s.shape[1]).repeat_interleave(group_size, dim=1)[:, :x_N]
+    x = x.reshape(-1, x_N).to(torch.float32) * s
     return x.to(dtype=dtype)
 
 
@@ -404,14 +403,12 @@ def test_fused_flatten_fp8_group_quant(M: int, N1: int, N2: int, dtype):
     # Scales are checked on their own so FP8 values and scales cannot compensate.
     torch.testing.assert_close(y_s_triton, y_s_torch, atol=0, rtol=1e-6)
 
-    # The last group may be partial, so scales are expanded per column.
-    N = N1 * N2
-    y_upcast_torch = y_q_torch.to(torch.float32) * y_s_torch.repeat_interleave(
-        group_size, dim=1
-    )[:, :N]
-    y_upcast_triton = y_q_triton.to(torch.float32) * y_s_triton.repeat_interleave(
-        group_size, dim=1
-    )[:, :N]
+    y_upcast_torch = upcast(
+        y_q_torch, y_s_torch, dtype=torch.float32, group_size=group_size
+    )
+    y_upcast_triton = upcast(
+        y_q_triton, y_s_triton, dtype=torch.float32, group_size=group_size
+    )
     torch.testing.assert_close(y_upcast_torch, y_upcast_triton, atol=0.1, rtol=0.1)
 
 
