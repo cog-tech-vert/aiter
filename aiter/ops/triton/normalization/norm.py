@@ -88,6 +88,9 @@ def _layernorm_backward(
 ):
 
     M, N = x.shape
+    # The kernels index columns with unit stride; rows use each tensor's own stride.
+    if dy.stride(-1) != 1:
+        dy = dy.contiguous()
     # calculate dw and db separately when M is small
     IGNORE_DW_DB_IN_FUSED = M <= 512
     tile_num = max(min(256, M // 4), 1)
@@ -125,6 +128,8 @@ def _layernorm_backward(
         mu,
         rsigma,
         x.stride(0),
+        dy.stride(0),
+        dx.stride(0),
         N,
         NUM_ROWS=M,
         BLOCK_SIZE_N=BLOCK_SIZE,
@@ -159,6 +164,7 @@ def _layernorm_backward(
             mu,
             rsigma,
             x.stride(0),
+            dy.stride(0),
             dw,
             db,
             M,
@@ -198,7 +204,7 @@ class _LayerNorm(torch.autograd.Function):
 
         dw = torch.empty((N,), dtype=w.dtype, device=w.device)
         db = torch.empty((N,), dtype=w.dtype, device=w.device)
-        dx = torch.empty_like(dy)
+        dx = torch.empty(x.shape, dtype=dy.dtype, device=dy.device)
 
         _layernorm_backward(dy, dx, dw, db, x, w, m, v)
 
@@ -234,7 +240,7 @@ class _Layernorm2dFwdWithAdd(torch.autograd.Function):
 
         dw = torch.empty((N,), dtype=w.dtype, device=w.device)
         db = torch.empty((N,), dtype=w.dtype, device=w.device)
-        dx = torch.empty_like(dy)
+        dx = torch.empty(x.shape, dtype=dy.dtype, device=dy.device)
 
         _layernorm_backward(dy, dx, dw, db, x, w, m, v)
 
