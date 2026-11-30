@@ -145,12 +145,8 @@ def _gemm_a16w8_blockscale_kernel(
         )
 
         # Create pointers for the scales
-        offs_ks = (pid_k * SPLITK_BLOCK_SIZE) // GROUP_K
         offs_bsn = offs_bn // GROUP_N
-        b_scale_ptrs = (
-            b_scale_ptr + offs_ks * stride_bscale_k + offs_bsn * stride_bscale_n
-        )
-        offs_ks_step = BLOCK_SIZE_K // GROUP_K
+        b_scale_ptrs = b_scale_ptr + offs_bsn * stride_bscale_n
 
         acc_dtype = tl.float32 if c_ptr.type.element_ty != tl.int8 else tl.int32
         accumulator = tl.zeros((BLOCK_SIZE_M, BLOCK_SIZE_N), dtype=acc_dtype)
@@ -173,7 +169,15 @@ def _gemm_a16w8_blockscale_kernel(
                     b_ptrs, mask=offs_k[:, None] < K - k * BLOCK_SIZE_K, other=0.0
                 )
 
-            b_scale = tl.load(b_scale_ptrs)
+            # Get the scale group from the K offset of the tile. The wrapper
+            # makes sure that BLOCK_SIZE_K <= GROUP_K, so a tile is in one group.
+            offs_ks = (
+                pid_k * SPLITK_BLOCK_SIZE + (k - pid_k * num_k_iter) * BLOCK_SIZE_K
+            ) // GROUP_K
+            # A tile past K (end of the last split) has zero A, but its scale
+            # load must stay in bounds.
+            offs_ks = tl.minimum(offs_ks, (K - 1) // GROUP_K)
+            b_scale = tl.load(b_scale_ptrs + offs_ks * stride_bscale_k)
 
             if PREQUANT:
                 a, a_scale = _fp8_quant_op(
@@ -193,11 +197,6 @@ def _gemm_a16w8_blockscale_kernel(
             # Advance the ptrs to the next K block.
             a_ptrs += BLOCK_SIZE_K * stride_ak
             b_ptrs += BLOCK_SIZE_K * stride_bk
-
-            # k_cur = k * BLOCK_SIZE_K // GROUP_K
-            # k_nxt = (k + 1) * BLOCK_SIZE_K // GROUP_K
-            # offs_ks = k_nxt - k_cur
-            b_scale_ptrs += offs_ks_step * stride_bscale_k
 
         c = accumulator.to(c_ptr.type.element_ty)
 

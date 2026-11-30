@@ -127,3 +127,27 @@ def test_gemm(dtype, M, N1, N2, K, output, skip_reduce):
 
     triton.testing.assert_close(y_torch_fp8, y_triton_fp8, atol=0.1, rtol=1e-1)
     triton.testing.assert_close(y_torch_bf16, y_triton_bf16, atol=0.1, rtol=1e-1)
+
+
+@pytest.mark.parametrize("M", [136, 256])
+def test_gemm_scale_group_per_k_tile(M):
+    # gfx950 once shipped BLOCK_SIZE_K=256 for this shape and 128 < M <= 256.
+    # The kernel then used one scale for two 128-wide scale groups.
+    N1, N2, K = 512, 256, 7168
+    dtype = torch.bfloat16
+    block_shape_n, block_shape_k = block_shape
+    x_fp8, w_fp8, _, x_fp8_scale, _, w_fp8_scale, _ = (
+        generate_gemm_a8w8_blockscale_inputs(
+            M, N1, K, block_shape_n, block_shape_k, dtype=dtype
+        )
+    )
+    x_bf16, w_bf16, _, _, _ = generate_gemm_a16w16_inputs(M, N2, K, dtype)
+    y_torch_fp8, y_torch_bf16 = run_torch(
+        x_fp8, w_fp8, x_fp8_scale, w_fp8_scale, x_bf16, w_bf16, None, None, dtype
+    )
+    y_triton_fp8, y_triton_bf16 = run_triton(
+        x_fp8, w_fp8, x_fp8_scale, w_fp8_scale, x_bf16, w_bf16, None, None, dtype
+    )
+
+    torch.testing.assert_close(y_torch_fp8, y_triton_fp8, atol=0.1, rtol=1e-1)
+    torch.testing.assert_close(y_torch_bf16, y_triton_bf16, atol=0.1, rtol=1e-1)

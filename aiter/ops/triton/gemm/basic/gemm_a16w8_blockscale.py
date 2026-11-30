@@ -36,6 +36,9 @@ def gemm_a16w8_blockscale(
     - W: Matrix W with shape (N, K).
     - W_scale: Scale tensor for W with shape (**scale_n, *scale_k).
 
+    config["BLOCK_SIZE_K"] must not be larger than scale_block_size_k, unless
+    scale_k == 1.
+
     Returns:
     - Y: The output matrix with shape (M, N).
 
@@ -81,6 +84,10 @@ def gemm_a16w8_blockscale(
     # TODO: need a better way to pass scale block sizes around
     config["GROUP_K"] = triton.next_power_of_2(triton.cdiv(K, w_scale.shape[0]))
     config["GROUP_N"] = triton.next_power_of_2(triton.cdiv(N, w_scale.shape[1]))
+    # The kernel loads one scale for each K tile.
+    assert (
+        config["BLOCK_SIZE_K"] <= config["GROUP_K"] or w_scale.shape[0] == 1
+    ), "BLOCK_SIZE_K must not be larger than GROUP_K"
 
     DTYPE_MAX = (
         torch.finfo(w.dtype).max

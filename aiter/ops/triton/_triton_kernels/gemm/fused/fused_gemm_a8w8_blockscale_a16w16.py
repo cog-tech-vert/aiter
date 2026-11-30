@@ -134,7 +134,6 @@ def _fused_gemm_a8w8_blockscale_a16w16_kernel(
         offs_k = tl.arange(0, BLOCK_SIZE_K)
         offs_k_split = pid_k * SPLITK_BLOCK_SIZE + offs_k
         offs_am = (pid_m * BLOCK_SIZE_M + tl.arange(0, BLOCK_SIZE_M)) % M
-        offs_ks_step = BLOCK_SIZE_K // GROUP_K
 
         if pid_n < num_pid_n_fp8:
             offs_b_fp8_n = (pid_n * BLOCK_SIZE_N + tl.arange(0, BLOCK_SIZE_N)) % N_fp8
@@ -147,18 +146,9 @@ def _fused_gemm_a8w8_blockscale_a16w16_kernel(
                 + offs_b_fp8_n[None, :] * stride_b_fp8_n
             )
 
-            offs_ks = (pid_k * SPLITK_BLOCK_SIZE) // GROUP_K
-            a_scale_ptrs = (
-                a_fp8_scale_ptr
-                + offs_am * stride_a_fp8_scale_m
-                + offs_ks * stride_a_fp8_scale_k
-            )
+            a_scale_ptrs = a_fp8_scale_ptr + offs_am * stride_a_fp8_scale_m
             offs_bsn = offs_b_fp8_n // GROUP_N
-            b_scale_ptrs = (
-                b_fp8_scale_ptr
-                + offs_ks * stride_b_fp8_scale_k
-                + offs_bsn * stride_b_fp8_scale_n
-            )
+            b_scale_ptrs = b_fp8_scale_ptr + offs_bsn * stride_b_fp8_scale_n
 
             accumulator_fp8 = tl.zeros((BLOCK_SIZE_M, BLOCK_SIZE_N), dtype=acc_dtype)
             if ADD_BIAS_FP8 and (NUM_KSPLIT == 1 or (SKIP_REDUCE and pid_k == 0)):
@@ -185,8 +175,16 @@ def _fused_gemm_a8w8_blockscale_a16w16_kernel(
                         cache_modifier=cache_modifier,
                     )
 
-                a_scale = tl.load(a_scale_ptrs)
-                b_scale = tl.load(b_scale_ptrs)
+                # Get the scale group from the K offset of the tile. The wrapper
+                # makes sure that BLOCK_SIZE_K <= GROUP_K, so a tile is in one group.
+                offs_ks = (
+                    pid_k * SPLITK_BLOCK_SIZE + (k - pid_k * num_k_iter) * BLOCK_SIZE_K
+                ) // GROUP_K
+                # A tile past K (end of the last split) has zero A, but its scale
+                # load must stay in bounds.
+                offs_ks = tl.minimum(offs_ks, (K - 1) // GROUP_K)
+                a_scale = tl.load(a_scale_ptrs + offs_ks * stride_a_fp8_scale_k)
+                b_scale = tl.load(b_scale_ptrs + offs_ks * stride_b_fp8_scale_k)
 
                 # Use an explicit FMA. Triton 3.9 does not fuse mul and add by default.
                 accumulator_fp8 = tl.fma(
@@ -195,8 +193,6 @@ def _fused_gemm_a8w8_blockscale_a16w16_kernel(
 
                 a_fp8_ptrs += BLOCK_SIZE_K * stride_a_fp8_k
                 b_fp8_ptrs += BLOCK_SIZE_K * stride_b_fp8_k
-                a_scale_ptrs += offs_ks_step * stride_a_fp8_scale_k
-                b_scale_ptrs += offs_ks_step * stride_b_fp8_scale_k
 
             c_fp8 = accumulator_fp8.to(c_fp8_ptr.type.element_ty)
 

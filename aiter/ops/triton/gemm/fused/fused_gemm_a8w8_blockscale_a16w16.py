@@ -45,6 +45,9 @@ def fused_gemm_a8w8_blockscale_a16w16(
     - x_bf16: Matrix X with shape (M, K).
     - w_bf16: Matrix W with shape (N_bf16, K).
 
+    config["BLOCK_SIZE_K"] must not be larger than scale_block_size_k, unless
+    scale_k == 1.
+
     Note: M, N, K must be identical for x_fp8 and x_bf16, but the N-dim fow w_fp8 and w_bf16 can be different
 
     Returns:
@@ -78,6 +81,9 @@ def fused_gemm_a8w8_blockscale_a16w16(
     ), "K-dim should be identical for x_fp8 and x_bf16"
     assert x_fp8.shape[1] == w_fp8.shape[1], "Incompatible dimensions!!!"
     assert x_bf16.shape[1] == w_bf16.shape[1], "Incompatible dimensions!!!"
+    assert (
+        x_fp8_scale.shape[1] == w_fp8_scale.shape[1]
+    ), "x_fp8_scale and w_fp8_scale must have the same number of K scale groups"
 
     # Transpose w and w_scale
     w_fp8 = w_fp8.T
@@ -119,6 +125,10 @@ def fused_gemm_a8w8_blockscale_a16w16(
     # TODO: need a better way to pass scale block sizes around
     config["GROUP_K"] = triton.next_power_of_2(triton.cdiv(K, w_fp8_scale.shape[0]))
     config["GROUP_N"] = triton.next_power_of_2(triton.cdiv(N_fp8, w_fp8_scale.shape[1]))
+    # The kernel loads one scale for each K tile.
+    assert (
+        config["BLOCK_SIZE_K"] <= config["GROUP_K"] or w_fp8_scale.shape[0] == 1
+    ), "BLOCK_SIZE_K must not be larger than GROUP_K"
 
     # grid = (config["NUM_KSPLIT"], triton.cdiv(M, config["BLOCK_SIZE_M"]) * triton.cdiv(N, config["BLOCK_SIZE_N"]),)
     grid = lambda META: (
