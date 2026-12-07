@@ -979,12 +979,7 @@ def test_fused_dynamic_mxfp4_quant_moe_sort_rounds_ties_to_even(dtype):
         args="triton",
     )
 
-    x_fp4 = x_fp4.view(torch.uint8)
-    codes = torch.stack([x_fp4 & 0xF, x_fp4 >> 4], dim=-1).view(token_num, -1)
-    lut = torch.tensor(
-        [0.0, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0], dtype=torch.float32, device="cuda"
-    )
-    values = lut[(codes & 0x7).long()] * torch.where(codes >= 8, -1.0, 1.0)
+    values = mxfp4_to_f32(x_fp4.view(torch.uint8).view(token_num, -1))
     torch.testing.assert_close(
         values[:, 1 : 1 + n], expected.expand(token_num, n), atol=0, rtol=0
     )
