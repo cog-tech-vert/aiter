@@ -1186,19 +1186,19 @@ def _fused_dynamic_mxfp4_quant_moe_sort_kernel(
         E8_BIAS: tl.constexpr = 127
         E2_BIAS: tl.constexpr = 1
 
-        # Denormal numbers
-        # If exponent is less than 127, then it's a denormal number
-        # See above, for denormal number mantissa is always 1 and we set bit 1 of mantissa
-        adjusted_exponents = tl.core.sub(E8_BIAS, e + 1, sanitize_overflow=False)
-        m = tl.where(e < E8_BIAS, (0x400000 | (m >> 1)) >> adjusted_exponents, m)
+        # Denormals: codes 0, 1 and 2 are 0, 0.5 and 1; to nearest even, the
+        # tie 0.25 goes down and the tie 0.75 goes up.
+        qx_abs = (qx ^ s).to(tl.float32, bitcast=True)
+        denormal = (qx_abs > 0.25).to(tl.uint32) + (qx_abs >= 0.75).to(tl.uint32)
 
-        # For normal numbers, bias is changed from 127 to 1, and for subnormals, we keep exponent as 0.
-        # Note: E8_BIAS - E2_BIAS = 126, so for normals we subtract that.
-        e = tl.maximum(e, E8_BIAS - E2_BIAS) - (E8_BIAS - E2_BIAS)
-
-        # Combine sign, exponent, and mantissa, while saturating
-        # rounding nearest with tie breaking up by adding +1 to one bit right of the LSB, then shift right
-        e2m1_tmp = tl.minimum((((e << 2) | (m >> 21)) + 1) >> 1, 0x7)
+        # Normals: the bias goes from 127 to 1. Round on the bit right of the
+        # E2M1 mantissa bit, to nearest even, and saturate at 6.0 (0x7).
+        e_fp4 = tl.maximum(e, E8_BIAS - E2_BIAS) - (E8_BIAS - E2_BIAS)
+        lsb = (m >> 22) & 1
+        guard = (m >> 21) & 1
+        sticky = ((m & 0x1FFFFF) != 0).to(tl.uint32)
+        normal = ((e_fp4 << 1) | lsb) + (guard & (lsb | sticky))
+        e2m1_tmp = tl.minimum(tl.where(e < E8_BIAS, denormal, normal), 0x7)
         e2m1_value = ((s >> 28) | e2m1_tmp).to(tl.uint8)
 
         e2m1_value = tl.reshape(
