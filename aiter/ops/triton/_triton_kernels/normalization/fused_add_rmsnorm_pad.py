@@ -60,7 +60,13 @@ def _fused_add_rmsnorm_pad(
             other=0.0,
             cache_modifier=".cg",
         ).to(tl.float32)
-        x = x + res
+        res_out = (x + res).to(res_out_ptr.dtype.element_ty)
+        tl.store(
+            res_out_ptr + pid_m * res_out_stride_m + n_offs * res_out_stride_n,
+            res_out,
+            mask=mask,
+        )
+        x = res_out.to(tl.float32)
 
     w = tl.load(
         weight_ptr + n_offs,
@@ -74,9 +80,3 @@ def _fused_add_rmsnorm_pad(
         out,
         mask=(n_offs < N_OUT),
     )
-    if HAS_RES:
-        tl.store(
-            res_out_ptr + pid_m * res_out_stride_m + n_offs * res_out_stride_n,
-            x,
-            mask=mask,
-        )
