@@ -143,9 +143,10 @@ def _gluon_fused_add_rmsnorm_pad_kernel(
         gl.amd.gfx1250.tdm.async_wait(1)
         smemRes_1d = smemRes.reshape([BLOCK_SIZE_N])
         res = smemRes_1d.load(n_offs_layout).to(gl.float32)
-        x = x + res
-        smemResOut.store(x.reshape([1, BLOCK_SIZE_N]).to(res_out_ptr.dtype.element_ty))
+        res_out = (x + res).to(res_out_ptr.dtype.element_ty)
+        smemResOut.store(res_out.reshape([1, BLOCK_SIZE_N]))
         gl.amd.gfx1250.tdm.async_store(res_out_desc, [start_pid, 0], smemResOut)
+        x = res_out.to(gl.float32)
 
     if HAS_RES:
         gl.amd.gfx1250.tdm.async_wait(1)
