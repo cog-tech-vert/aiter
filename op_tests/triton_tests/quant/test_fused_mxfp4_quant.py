@@ -943,3 +943,46 @@ def test_fused_dynamic_mxfp4_quant_moe_sort(
         x_fp4_triton.view(torch.uint8), x_scales_ref_triton_not_sorted.view(torch.uint8)
     )
     torch.testing.assert_close(x_ref, x_triton, atol=tol, rtol=tol)
+
+
+@pytest.mark.parametrize("dtype", [torch.float32, torch.bfloat16])
+def test_fused_dynamic_mxfp4_quant_moe_sort_rounds_ties_to_even(dtype):
+    if not (arch_info.is_fp4_avail()):
+        pytest.skip("MXFP4 not supported on this architecture")
+
+    token_num, hidden_dim = 32, 128
+    # E2M1 midpoints at block scale 2^0 and the even code each rounds to
+    ties = torch.tensor(
+        [0.25, 0.75, 1.25, 1.75, 2.5, 3.5, 5.0], dtype=torch.float32, device="cuda"
+    )
+    expected = torch.tensor(
+        [0.0, 1.0, 1.0, 2.0, 2.0, 4.0, 4.0], dtype=torch.float32, device="cuda"
+    )
+    n = ties.numel()
+    x = torch.zeros((token_num, hidden_dim), dtype=dtype, device="cuda")
+    x[:, 0] = 6.0
+    x[:, 1 : 1 + n] = ties.to(dtype)
+    x[:, 32] = -6.0
+    x[:, 33 : 33 + n] = -ties.to(dtype)
+    sorted_ids = torch.arange(token_num, dtype=torch.int32, device="cuda")
+    num_valid_ids = torch.tensor(
+        [token_num, token_num], dtype=torch.int32, device="cuda"
+    )
+
+    x_fp4, _ = fused_dynamic_mxfp4_quant_moe_sort(
+        x,
+        sorted_ids=sorted_ids,
+        num_valid_ids=num_valid_ids,
+        token_num=token_num,
+        topk=1,
+        block_size=32,
+        args="triton",
+    )
+
+    values = mxfp4_to_f32(x_fp4.view(torch.uint8).view(token_num, -1))
+    torch.testing.assert_close(
+        values[:, 1 : 1 + n], expected.expand(token_num, n), atol=0, rtol=0
+    )
+    torch.testing.assert_close(
+        values[:, 33 : 33 + n], -expected.expand(token_num, n), atol=0, rtol=0
+    )
