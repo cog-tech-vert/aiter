@@ -12,7 +12,7 @@ import sys
 os.environ["AITER_TRITON_ONLY"] = "1"
 os.environ["TRITON_INTERPRET"] = "1"
 os.environ.setdefault("GPU_ARCHS", "gfx950")
-os.environ.setdefault("AITER_ARCH", os.environ["GPU_ARCHS"])
+os.environ["AITER_ARCH"] = os.environ["GPU_ARCHS"]
 if "ROCM_HOME" not in os.environ and not os.path.exists("/opt/rocm/.info/version"):
     rocm = os.path.join(os.path.expanduser("~"), ".cache", "aiter-fake-rocm")
     os.makedirs(os.path.join(rocm, ".info"), exist_ok=True)
