@@ -110,3 +110,28 @@ def test_fused_silu_mul_tp4_prefill_bf16(n_rows, last_dim):
     ref = torch_silu_mul_last_dim_ref(x)
     out = fused_silu_mul(x)
     torch.testing.assert_close(out, ref, rtol=1e-2, atol=1e-2)
+
+
+def test_fused_silu_mul_row_offset_past_int32():
+    """Input row offsets reach 2**31 elements on the last row (upstream issue 9713)."""
+    if not torch.cuda.is_available():
+        pytest.skip("CUDA required")
+    n_rows, d = 262_145, 4096
+    assert (n_rows - 1) * 2 * d >= 2**31
+    x_bytes = n_rows * 3 * d * torch.finfo(torch.float16).bits // 8
+    torch.cuda.empty_cache()
+    free, _ = torch.cuda.mem_get_info()
+    if free < 2 * x_bytes:
+        pytest.skip(f"needs {2 * x_bytes / 2**30:.1f} GiB free")
+
+    torch.manual_seed(0)
+    x = torch.randn((n_rows, 2 * d), dtype=torch.float16, device="cuda")
+    out = fused_silu_mul(x)
+    chunk = 32_768
+    for start in range(0, n_rows, chunk):
+        torch.testing.assert_close(
+            out[start : start + chunk],
+            torch_silu_mul_last_dim_ref(x[start : start + chunk]),
+            rtol=1e-2,
+            atol=1e-2,
+        )

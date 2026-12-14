@@ -36,8 +36,9 @@ def fused_silu_mul_kernel(
     row_idx = m_pid * BLOCK_M + m_offs
     col_idx = n_pid * BLOCK_N + n_offs
 
-    row_in = row_idx * row_stride_in
-    row_out = row_idx * row_stride_out
+    # Row offsets can be 2**31 elements or more, so calculate them in int64.
+    row_in = row_idx.to(tl.int64) * row_stride_in
+    row_out = row_idx.to(tl.int64) * row_stride_out
 
     first_half_ptrs = inp_ptr + row_in[:, None] + col_idx[None, :] * col_stride_in
     second_half_ptrs = (
