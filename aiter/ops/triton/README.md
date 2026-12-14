@@ -155,7 +155,7 @@ Tests use the same folders under `op_tests/triton_tests/`. Old flat imports
 | Gluon helpers: sigmoid, MXFP scale, RoPE | `_gluon_kernels/common/utils.py` |
 | gfx950 multi-GPU Gluon helpers: polls, error records, peer stores | `_gluon_kernels/common/comms_gfx950.py` |
 | IPC buffers of a gfx950 Gluon multi-GPU op | `comms/ipc_buffers.py::IpcCommBuffers` |
-| Architecture checks | `utils/_triton/arch_info.py::get_arch` |
+| Architecture checks | `utils/_triton/arch_info.py::get_arch`; on a host without the GPU, set `AITER_ARCH` (for example `gfx950`) |
 | Kernel names in traces | `utils/_triton/kernel_repr.py::make_kernel_repr` |
 | Launches without Triton's per-call dispatch | `utils/fast_launch.py::fast_launch` |
 | Logging in library code | `utils/logger.py::AiterTritonLogger`, level from `AITER_TRITON_LOG_LEVEL` |
