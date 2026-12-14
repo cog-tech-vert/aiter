@@ -1,13 +1,37 @@
+import os
+import sys
+
 import triton
+
+_NO_ARCH_MSG = (
+    "No GPU is visible to Triton and AITER_ARCH is not set. "
+    "Set AITER_ARCH to the target architecture, for example AITER_ARCH=gfx950."
+)
+
+
+class ArchNotFoundError(RuntimeError, ImportError):
+    """No GPU and no AITER_ARCH. Optional imports that catch ImportError skip it."""
 
 
 def _probe_arch():
+    # AITER_ARCH names the target for hosts without the GPU, such as AOT builds.
+    arch = os.environ.get("AITER_ARCH", "").strip()
+    if arch:
+        return arch
     try:
         return triton.runtime.driver.active.get_current_target().arch
-    except RuntimeError:
-        from jax._src.lib import gpu_triton as triton_kernel_call_lib
+    except RuntimeError as e:
+        # No Triton driver means no GPU, unless JAX-Triton runs the kernels.
+        if "jax" not in sys.modules:
+            raise ArchNotFoundError(_NO_ARCH_MSG) from e
+        try:
+            from jax._src.lib import gpu_triton as triton_kernel_call_lib
 
-        return triton_kernel_call_lib.get_arch_details("0").split(":")[0]
+            get_arch_details = triton_kernel_call_lib.get_arch_details
+        except (ImportError, AttributeError):
+            # CPU-only jaxlib has no GPU plugin, so gpu_triton is empty.
+            raise ArchNotFoundError(_NO_ARCH_MSG) from e
+        return get_arch_details("0").split(":")[0]
 
 
 # Probed at import so torch.compile sees a constant instead of tracing into the

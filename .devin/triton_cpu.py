@@ -12,6 +12,7 @@ import sys
 os.environ["AITER_TRITON_ONLY"] = "1"
 os.environ["TRITON_INTERPRET"] = "1"
 os.environ.setdefault("GPU_ARCHS", "gfx950")
+os.environ.setdefault("AITER_ARCH", os.environ["GPU_ARCHS"])
 if "ROCM_HOME" not in os.environ and not os.path.exists("/opt/rocm/.info/version"):
     rocm = os.path.join(os.path.expanduser("~"), ".cache", "aiter-fake-rocm")
     os.makedirs(os.path.join(rocm, ".info"), exist_ok=True)
@@ -20,11 +21,8 @@ if "ROCM_HOME" not in os.environ and not os.path.exists("/opt/rocm/.info/version
     os.environ["ROCM_HOME"] = rocm
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-import aiter.ops.triton.utils._triton.arch_info as arch_info  # noqa: E402
-
 import aiter.ops.triton.utils.device_info as device_info  # noqa: E402
 
-arch_info._CACHED_ARCH = os.environ["GPU_ARCHS"]
 # The real get_num_sms asks rocminfo, then torch.cuda; neither exists here.
 device_info.get_num_sms = lambda: int(os.environ.get("CU_NUM", "256"))
 
