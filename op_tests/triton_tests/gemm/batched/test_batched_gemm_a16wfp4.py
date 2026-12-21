@@ -1,6 +1,9 @@
 import pytest
 import torch
 
+from aiter.ops.triton._triton_kernels.gemm.batched.batched_gemm_a16wfp4 import (
+    _get_config,
+)
 from aiter.ops.triton.gemm.batched.batched_gemm_a16wfp4 import (
     batched_gemm_a16wfp4,
 )
@@ -192,3 +195,108 @@ def test_batched_gemm_a16wfp4_fake_honors_transpose_bm():
         M,
         N,
     ), f"transpose_bm=False must return (B, M, N); got {tuple(out_f.shape)}"
+
+
+@pytest.mark.parametrize("transpose_bm", [False, True])
+def test_batched_gemm_a16wfp4_splitk(transpose_bm: bool):
+    """Split-K reduce must pass (stride_b, stride_m) in the right order for both
+    transpose_bm values without writing past the output tensor."""
+    if not arch_info.is_fp4_avail():
+        pytest.skip("MXFP4 not supported on this architecture")
+
+    B, M, N, K = 2, 16, 16, 512
+    dtype = torch.float16
+    x, w, _x_scales, w_scales, _ = generate_batched_gemm_a16wfp4_inputs(
+        B, M, N, K, dtype, layout="TN", output=False
+    )
+
+    y_shape = (M, B, N) if transpose_bm else (B, M, N)
+    base_cfg, _ = _get_config(M, N, K // 2)
+    ref = torch.empty(y_shape, dtype=dtype, device="cuda")
+    batched_gemm_a16wfp4(
+        x,
+        w,
+        w_scales,
+        dtype,
+        ref,
+        config={**base_cfg, "NUM_KSPLIT": 1},
+        transpose_bm=transpose_bm,
+        prequant=True,
+    )
+
+    # Oversized sentinel buffer catches OOB writes from swapped output strides.
+    buf = torch.full(
+        (max(B, M) * max(B, M) * N * 2,), -999.0, dtype=dtype, device="cuda"
+    )
+    out = buf[: B * M * N].view(*y_shape)
+
+    batched_gemm_a16wfp4(
+        x,
+        w,
+        w_scales,
+        dtype,
+        out,
+        config={**base_cfg, "NUM_KSPLIT": 2},
+        transpose_bm=transpose_bm,
+        prequant=True,
+    )
+
+    assert (
+        buf[out.numel() :] == -999.0
+    ).all(), "split-K reduce wrote past output buffer"
+    torch.testing.assert_close(ref, out)
+
+
+def test_batched_gemm_a16wfp4_splitk_batch_offset_past_int32():
+    """Split-K reduce must compute batch offsets in int64 when
+    (B - 1) * stride_c_out_b reaches 2**31 elements."""
+    if not arch_info.is_fp4_avail():
+        pytest.skip("MXFP4 not supported on this architecture")
+
+    buf_elems = (1 << 32) + 16
+    if torch.cuda.is_available():
+        free_bytes, _ = torch.cuda.mem_get_info()
+        if free_bytes < buf_elems * 2 + (1 << 30):
+            pytest.skip("Not enough free GPU memory for int32 batch-offset test")
+
+    B, M, N, K = 3, 1, 1, 512
+    dtype = torch.float16
+    x, w, _x_scales, w_scales, _ = generate_batched_gemm_a16wfp4_inputs(
+        B, M, N, K, dtype, layout="TN", output=False
+    )
+
+    base_cfg, _ = _get_config(M, N, K // 2)
+    ref = torch.empty((B, M, N), dtype=dtype, device="cuda")
+    batched_gemm_a16wfp4(
+        x,
+        w,
+        w_scales,
+        dtype,
+        ref,
+        config={**base_cfg, "NUM_KSPLIT": 1},
+        transpose_bm=False,
+        prequant=True,
+    )
+
+    base_idx = 1 << 31
+    stride_b = 1 << 30
+    buf = torch.empty((buf_elems,), dtype=dtype, device="cuda")
+    buf[0] = -999.0
+    out = torch.as_strided(
+        buf, size=(B, M, N), stride=(stride_b, 1, 1), storage_offset=base_idx
+    )
+    out.fill_(-999.0)
+
+    batched_gemm_a16wfp4(
+        x,
+        w,
+        w_scales,
+        dtype,
+        out,
+        config={**base_cfg, "NUM_KSPLIT": 2},
+        transpose_bm=False,
+        prequant=True,
+    )
+
+    assert buf[0].item() == -999.0, "int32 batch-offset wraparound overwrote sentinel"
+    torch.testing.assert_close(ref, out)

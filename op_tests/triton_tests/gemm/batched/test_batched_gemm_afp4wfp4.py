@@ -1,6 +1,9 @@
 import pytest
 import torch
 
+from aiter.ops.triton._triton_kernels.gemm.batched.batched_gemm_afp4wfp4 import (
+    _get_config,
+)
 from aiter.ops.triton.gemm.batched.batched_gemm_afp4wfp4 import batched_gemm_afp4wfp4
 from aiter.ops.triton.utils._triton import arch_info
 from op_tests.triton_tests.gemm.gemm_shapes import get_shapes
@@ -177,4 +180,67 @@ def test_batched_gemm_afp4_wfp4_ragged_k_scales(K: int, scale_tail: str):
     # M = 32, K = 2112 leaves a partial last block and K = 2048 does not.
     batched_gemm_afp4wfp4(x, w, x_scales, w_scales, dtype, out)
 
+    torch.testing.assert_close(torch_out, out)
+
+
+@pytest.mark.parametrize("K, num_ksplit", [(512, 2), (768, 4)])
+def test_batched_gemm_afp4_wfp4_splitk(K: int, num_ksplit: int):
+    """Split-K reduce must match the reference for both full (ACTUAL_KSPLIT ==
+    MAX_KSPLIT) and masked (ACTUAL_KSPLIT < MAX_KSPLIT) reductions."""
+    if not arch_info.is_fp4_avail():
+        pytest.skip("MXFP4 not supported on this architecture")
+
+    B, M, N, dtype = 2, 16, 16, torch.float16
+    x, w, x_scales, w_scales, out = generate_batched_gemm_afp4wfp4_inputs(
+        B, M, N, K, dtype, layout="TN", output=True
+    )
+    torch_out = run_torch(x, w, x_scales, w_scales, dtype)
+
+    base_cfg, _ = _get_config(M, N, K // 2)
+    config = {
+        **base_cfg,
+        "NUM_KSPLIT": num_ksplit,
+        "SPLITK_BLOCK_SIZE": base_cfg["BLOCK_SIZE_K"],
+    }
+    batched_gemm_afp4wfp4(x, w, x_scales, w_scales, dtype, out, config=config)
+
+    torch.testing.assert_close(torch_out, out)
+
+
+def test_batched_gemm_afp4_wfp4_splitk_batch_offset_past_int32():
+    """Split-K reduce must compute batch offsets in int64 when
+    (B - 1) * stride_c_out_b reaches 2**31 elements."""
+    if not arch_info.is_fp4_avail():
+        pytest.skip("MXFP4 not supported on this architecture")
+
+    buf_elems = (1 << 32) + 16
+    if torch.cuda.is_available():
+        free_bytes, _ = torch.cuda.mem_get_info()
+        if free_bytes < buf_elems * 2 + (1 << 30):
+            pytest.skip("Not enough free GPU memory for int32 batch-offset test")
+
+    B, M, N, K, dtype = 3, 1, 1, 512, torch.float16
+    x, w, x_scales, w_scales, _ = generate_batched_gemm_afp4wfp4_inputs(
+        B, M, N, K, dtype, layout="TN", output=False
+    )
+    torch_out = run_torch(x, w, x_scales, w_scales, dtype)
+
+    base_idx = 1 << 31
+    stride_b = 1 << 30
+    buf = torch.empty((buf_elems,), dtype=dtype, device="cuda")
+    buf[0] = -999.0
+    out = torch.as_strided(
+        buf, size=(B, M, N), stride=(stride_b, 1, 1), storage_offset=base_idx
+    )
+    out.fill_(-999.0)
+
+    base_cfg, _ = _get_config(M, N, K // 2)
+    config = {
+        **base_cfg,
+        "NUM_KSPLIT": 2,
+        "SPLITK_BLOCK_SIZE": base_cfg["BLOCK_SIZE_K"],
+    }
+    batched_gemm_afp4wfp4(x, w, x_scales, w_scales, dtype, out, config=config)
+
+    assert buf[0].item() == -999.0, "int32 batch-offset wraparound overwrote sentinel"
     torch.testing.assert_close(torch_out, out)
