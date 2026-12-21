@@ -1124,6 +1124,71 @@ def test_rope_2d_fwd(
     torch.testing.assert_close(triton_out, torch_out, atol=1e-1, rtol=1e-1)
 
 
+@pytest.mark.parametrize("height, width", [(4, 4), (8, 4)])
+@pytest.mark.parametrize("layout", ["strided_height", "sliced_head"])
+@pytest.mark.parametrize("dtype", [torch.float16, torch.float32])
+@pytest.mark.parametrize("inplace", [False, True])
+def test_rope_2d_fwd_non_contiguous_cos_h(
+    height: int,
+    width: int,
+    layout: str,
+    dtype: torch.dtype,
+    inplace: bool,
+):
+    torch.manual_seed(20)
+    B, H, D = 2, 2, 64
+
+    x = torch.randn((B, height * width, H, D), dtype=dtype, device="cuda")
+
+    if layout == "strided_height":
+        freqs_h_full = torch.randn(
+            (1, 2 * height, 1, D // 2), dtype=dtype, device="cuda"
+        )
+        cos_h = torch.cos(freqs_h_full)[:, ::2, :, :]
+        sin_h = torch.sin(freqs_h_full)[:, ::2, :, :]
+    else:
+        freqs_h_full = torch.randn(
+            (1, height, 2, D // 2), dtype=dtype, device="cuda"
+        )
+        cos_h = torch.cos(freqs_h_full)[:, :, :1, :]
+        sin_h = torch.sin(freqs_h_full)[:, :, :1, :]
+
+    assert cos_h.stride(1) != cos_h.stride(2)
+
+    freqs_w = torch.randn((1, width, 1, D // 2), dtype=dtype, device="cuda")
+    cos_w = torch.cos(freqs_w)
+    sin_w = torch.sin(freqs_w)
+
+    torch_out = ref_rope_2d_fwd(
+        x,
+        height,
+        width,
+        cos_h,
+        sin_h,
+        cos_w,
+        sin_w,
+        rotate_style=RotateStyle.NEOX,
+    )
+
+    rope_fn = rope_fwd_2d_inplace if inplace else rope_fwd_2d
+    triton_out = rope_fn(
+        x,
+        cos_h,
+        sin_h,
+        cos_w,
+        sin_w,
+        img_height=height,
+        img_width=width,
+        rotate_style=RotateStyle.NEOX,
+        reuse_freqs_front_part=False,
+        nope_first=False,
+        transpose_output=False,
+    )
+
+    tol = 1e-2 if dtype == torch.float16 else 1e-5
+    torch.testing.assert_close(triton_out, torch_out, atol=tol, rtol=tol)
+
+
 def rope_fwd_3d_torch(x, grid_sizes, freqs, sp_size, sp_rank):
     x.size(0)
     s = x.size(1)

@@ -2073,21 +2073,21 @@ def _rope_fwd_2d_kernel_neox(
     WEIGHT: tl.constexpr,
     BLOCK_D: tl.constexpr,
 ):
-    b = tl.program_id(0)
-    h = tl.program_id(1)
+    b = tl.program_id(0).to(tl.int64)
+    h = tl.program_id(1).to(tl.int64)
 
     # load cos_h [HT, BLOCK_D]
-    offs_wh = tl.arange(0, WH)
+    offs_wh = tl.arange(0, WH).to(tl.int64)
     offs_cos_h_h = offs_wh // WEIGHT
     offs_d = tl.arange(0, BLOCK_D)
     offs_cos_h = (
-        stride_cos_h_h * offs_cos_h_h[:, None] + stride_cos_h_d * offs_d[None, :]
+        stride_cos_h_ht * offs_cos_h_h[:, None] + stride_cos_h_d * offs_d[None, :]
     )
     mask_cos_h = offs_d < BLOCK_D // 2
-    cos_h = tl.load(cos_h_ptr + offs_cos_h, mask=mask_cos_h[None, :])
+    cos_h = tl.load(cos_h_ptr + offs_cos_h, mask=mask_cos_h[None, :], other=0.0)
 
     # load sin_h
-    sin_h = tl.load(sin_h_ptr + offs_cos_h, mask=mask_cos_h[None, :])
+    sin_h = tl.load(sin_h_ptr + offs_cos_h, mask=mask_cos_h[None, :], other=0.0)
 
     # load cos_w
     offs_cos_w_w = offs_wh % WEIGHT
@@ -2096,13 +2096,12 @@ def _rope_fwd_2d_kernel_neox(
         stride_cos_w_w * offs_cos_w_w[:, None] + stride_cos_w_d * offs_cos_w_d[None, :]
     )
     mask_cos_w = (offs_cos_w_d >= 0) & (offs_cos_w_d < BLOCK_D // 2)
-    cos_w = tl.load(cos_w_ptr + offs_cos_w, mask=mask_cos_w[None, :])
+    cos_w = tl.load(cos_w_ptr + offs_cos_w, mask=mask_cos_w[None, :], other=0.0)
 
     # load sin_w
-    sin_w = tl.load(sin_w_ptr + offs_cos_w, mask=mask_cos_w[None, :])
+    sin_w = tl.load(sin_w_ptr + offs_cos_w, mask=mask_cos_w[None, :], other=0.0)
 
     # load x
-    offs_wh = tl.arange(0, WH)
     offs_x = (
         stride_x_b * b
         + stride_x_wh * offs_wh[:, None]
@@ -2112,7 +2111,6 @@ def _rope_fwd_2d_kernel_neox(
     x = tl.load(x_ptr + offs_x)
 
     # load x_rotated
-    offs_wh = tl.arange(0, WH)
     offs_d_rotated = tl.where(offs_d < BLOCK_D // 4, offs_d + BLOCK_D // 4, offs_d)
     offs_d_rotated = tl.where(
         (offs_d >= BLOCK_D // 4) & (offs_d < BLOCK_D // 2),
