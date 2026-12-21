@@ -22,7 +22,8 @@ def _softmax_kernel_online(
 ):
 
     row_start = tl.program_id(0)
-    row_idx = row_start
+    # Row offsets can reach 2**31 elements or more, so calculate them in int64.
+    row_idx = row_start.to(tl.int64)
 
     # loop 1, find max and sum
     m = -float("inf")  # Initial value of max
