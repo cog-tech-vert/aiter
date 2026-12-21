@@ -376,6 +376,15 @@ def _flash_kda_prepare_kernel(
     tl.store(ws_inv_mqk + cc_off, b_INV, cache_modifier=CM_WS)
 
 
+@triton.jit
+def _fp16_exp(x):
+    """Per-column power of two to divide ``x`` by so it fits fp16 (max |x| <= 2^15).
+
+    Returns 0 for columns already in range, keeping them bit-exact.
+    """
+    return tl.maximum(tl.ceil(tl.log2(tl.max(tl.abs(x), axis=0))) - 15.0, 0.0)
+
+
 _K2_FALLBACK_CONFIG = triton.Config({"BW": 16}, num_warps=2, num_stages=2)
 
 _K2_CONFIGS: list = (
@@ -577,14 +586,22 @@ def _flash_kda_segment_kernel(
 
         cc = ws_idx * 2 * C * C + o_c[:, None] * C + o_c[None, :]
         b_inv = tl.load(ws_inv_mqk + cc)
-        b_U = tl.dot(b_inv, b_u.to(ws_inv_mqk.dtype.element_ty))
+        e_u = _fp16_exp(b_u)
+        b_U = (
+            tl.dot(b_inv, (b_u * exp2(-e_u)[None, :]).to(ws_inv_mqk.dtype.element_ty))
+            * exp2(e_u)[None, :]
+        )
 
         if COMPUTE_OUTPUT:
             b_mqk = tl.load(ws_inv_mqk + cc + C * C)
             b_qd1 = tl.load(ws_qd + ck + o_c[:, None] * K + o_k1[None, :])
             b_qd2 = tl.load(ws_qd + ck + o_c[:, None] * K + o_k2[None, :])
             b_o = tl.dot(b_qd1, b_h1_bf) + tl.dot(b_qd2, b_h2_bf)
-            b_o += tl.dot(b_mqk, b_U.to(b_mqk.dtype))
+            e_U = _fp16_exp(b_U)
+            b_o += (
+                tl.dot(b_mqk, (b_U * exp2(-e_U)[None, :]).to(b_mqk.dtype))
+                * exp2(e_U)[None, :]
+            )
             tl.store(
                 out + vo_off,
                 b_o.to(out.dtype.element_ty),
