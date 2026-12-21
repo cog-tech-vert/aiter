@@ -257,12 +257,15 @@ def _batched_gemm_a16wfp4_reduce_kernel(
     ACTUAL_KSPLIT: tl.constexpr,
     MAX_KSPLIT: tl.constexpr,
 ):
-    pid_batch = tl.program_id(axis=0)
+    pid_batch = tl.cast(tl.program_id(axis=0), tl.int64)
     pid_m = tl.program_id(axis=1)
     pid_n = tl.program_id(axis=2)
 
-    offs_m = (pid_m * BLOCK_SIZE_M + tl.arange(0, BLOCK_SIZE_M)) % M
-    offs_n = (pid_n * BLOCK_SIZE_N + tl.arange(0, BLOCK_SIZE_N)) % N
+    stride_c_in_b = tl.cast(stride_c_in_b, tl.int64)
+    stride_c_out_b = tl.cast(stride_c_out_b, tl.int64)
+
+    offs_m = ((pid_m * BLOCK_SIZE_M + tl.arange(0, BLOCK_SIZE_M)) % M).to(tl.int64)
+    offs_n = ((pid_n * BLOCK_SIZE_N + tl.arange(0, BLOCK_SIZE_N)) % N).to(tl.int64)
     offs_k = tl.arange(0, MAX_KSPLIT)
     c_in_ptrs = (
         c_in_ptr
@@ -275,7 +278,7 @@ def _batched_gemm_a16wfp4_reduce_kernel(
     if ACTUAL_KSPLIT == MAX_KSPLIT:
         c = tl.load(c_in_ptrs)
     else:
-        c = tl.load(c_in_ptrs, mask=offs_k[:, None, None] < ACTUAL_KSPLIT)
+        c = tl.load(c_in_ptrs, mask=offs_k[:, None, None] < ACTUAL_KSPLIT, other=0.0)
     c = tl.sum(c, axis=0)
 
     c = c.to(c_out_ptr.type.element_ty)
