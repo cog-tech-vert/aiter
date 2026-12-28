@@ -582,6 +582,72 @@ def test_sage_quant_16bit_v_passthrough(v_dtype, v_in_dtype, layout):
     assert torch.all(v_scale == 1)
 
 
+@pytest.mark.parametrize("layout", ["bhsd", "bshd"])
+@pytest.mark.parametrize("dtype", [torch.float16, torch.bfloat16])
+def test_sage_quant_zero_block(layout, dtype):
+    """All-zero Q/K blocks must use unit scale and quantize to zero without NaN."""
+    blk_q, blk_k = 64, 64
+    seqlen = 160  # block 0: full zero, block 1: ones, block 2: partial zero tail
+    head_dim = 64
+    shape = (1, seqlen, 2, head_dim) if layout == "bshd" else (1, 2, seqlen, head_dim)
+    q = torch.ones(shape, dtype=dtype, device="cuda")
+    k = torch.ones(shape, dtype=dtype, device="cuda")
+    v = torch.ones(shape, dtype=dtype, device="cuda")
+
+    if layout == "bshd":
+        q[:, :blk_q, :, :] = 0
+        q[:, 2 * blk_q :, :, :] = 0
+        k[:, :blk_k, :, :] = 0
+        k[:, 2 * blk_k :, :, :] = 0
+    else:
+        q[:, :, :blk_q, :] = 0
+        q[:, :, 2 * blk_q :, :] = 0
+        k[:, :, :blk_k, :] = 0
+        k[:, :, 2 * blk_k :, :] = 0
+
+    q_int8, q_scale, k_int8, k_scale, _, _ = sage_quant(
+        q,
+        k,
+        v,
+        dtype,
+        None,
+        BLKQ=blk_q,
+        BLKK=blk_k,
+        layout=layout,
+        smooth_k=False,
+    )
+
+    for scale in (q_scale, k_scale):
+        torch.testing.assert_close(
+            scale[..., 0], torch.ones_like(scale[..., 0]), atol=0, rtol=0
+        )
+        torch.testing.assert_close(
+            scale[..., 2], torch.ones_like(scale[..., 2]), atol=0, rtol=0
+        )
+
+    expected_q_scale = torch.full_like(
+        q_scale[..., 1], (head_dim**-0.5) * math.log2(math.e) / 127.0
+    )
+    expected_k_scale = torch.full_like(k_scale[..., 1], 1.0 / 127.0)
+    torch.testing.assert_close(q_scale[..., 1], expected_q_scale, atol=1e-6, rtol=1e-5)
+    torch.testing.assert_close(k_scale[..., 1], expected_k_scale, atol=1e-6, rtol=1e-5)
+
+    if layout == "bshd":
+        assert torch.all(q_int8[:, :blk_q, :, :] == 0)
+        assert torch.all(q_int8[:, blk_q : 2 * blk_q, :, :] == 127)
+        assert torch.all(q_int8[:, 2 * blk_q :, :, :] == 0)
+        assert torch.all(k_int8[:, :blk_k, :, :] == 0)
+        assert torch.all(k_int8[:, blk_k : 2 * blk_k, :, :] == 127)
+        assert torch.all(k_int8[:, 2 * blk_k :, :, :] == 0)
+    else:
+        assert torch.all(q_int8[:, :, :blk_q, :] == 0)
+        assert torch.all(q_int8[:, :, blk_q : 2 * blk_q, :] == 127)
+        assert torch.all(q_int8[:, :, 2 * blk_q :, :] == 0)
+        assert torch.all(k_int8[:, :, :blk_k, :] == 0)
+        assert torch.all(k_int8[:, :, blk_k : 2 * blk_k, :] == 127)
+        assert torch.all(k_int8[:, :, 2 * blk_k :, :] == 0)
+
+
 @pytest.mark.parametrize("v_dtype", [torch.float16, torch.bfloat16, "fp8"])
 @pytest.mark.parametrize("SEQLEN_Q, SEQLEN_K", [(1, 1), (128, 128), (200, 333)])
 @pytest.mark.parametrize("NUM_Q_HEADS, NUM_K_HEADS", [(2, 1), (8, 8)])
