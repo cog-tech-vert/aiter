@@ -483,3 +483,91 @@ def test_contexted_kv_attention_alibi(
     )
 
     torch.testing.assert_close(output_triton, output_torch, atol=1e-2, rtol=1e-2)
+
+
+@pytest.mark.parametrize("dtype", [torch.float16, torch.bfloat16])
+@torch.inference_mode()
+def test_paged_decode_qk_fp32_accumulation(dtype: torch.dtype) -> None:
+    seed_everything(0)
+    device = "cuda"
+    num_seqs = 2
+    num_q_heads = 4
+    num_kv_heads = 2
+    num_queries_per_kv = num_q_heads // num_kv_heads
+    head_size = 128
+    block_size = 16
+    x = 8
+    sm_scale = 1.0 / math.sqrt(head_size)
+
+    # Seq 0: reduction overflow in fp16 (128 * 23 * 23 = 67712 > 65504) with a
+    # small score gap between token 0 and token 1 (also catches bf16 precision loss).
+    # Seq 1: elementwise product overflow in fp16 (300 * 300 = 90000 > 65504).
+    query = torch.zeros((num_seqs, num_q_heads, head_size), dtype=dtype, device=device)
+    query[0].fill_(23.0)
+    query[1, :, 0] = 300.0
+
+    key = torch.empty((num_seqs, num_kv_heads, head_size), dtype=dtype, device=device)
+    value = torch.empty((num_seqs, num_kv_heads, head_size), dtype=dtype, device=device)
+    output = torch.empty_like(query)
+
+    k_logical = torch.zeros(
+        (num_seqs, block_size, num_kv_heads, head_size), dtype=dtype, device=device
+    )
+    k_logical[0, 0].fill_(23.0)
+    k_logical[0, 1].fill_(23.0)
+    k_logical[0, 1, :, 0] = 22.5
+    k_logical[0, 2:4].fill_(22.0)
+
+    k_logical[1, 0, :, 0] = 300.0
+    k_logical[1, 1, :, 0] = 299.96
+    k_logical[1, 2:4, :, 0] = 290.0
+
+    v_logical = torch.randn(
+        (num_seqs, block_size, num_kv_heads, head_size), dtype=dtype, device=device
+    )
+
+    k_cache = (
+        k_logical.view(num_seqs, block_size, num_kv_heads, head_size // x, x)
+        .permute(0, 2, 3, 1, 4)
+        .contiguous()
+    )
+    v_cache = v_logical.permute(0, 2, 3, 1).contiguous()
+
+    block_table = torch.tensor([[0], [1]], dtype=torch.int32, device=device)
+    query_start_loc = torch.tensor([0, 1, 2], dtype=torch.int32, device=device)
+    seq_lens = torch.tensor([4, 4], dtype=torch.int32, device=device)
+    k_scale = torch.tensor(1.0, dtype=torch.float32, device=device)
+    v_scale = torch.tensor(1.0, dtype=torch.float32, device=device)
+
+    chunked_prefill_paged_decode(
+        query=query,
+        key=key,
+        value=value,
+        output=output,
+        kv_cache_dtype="auto",
+        key_cache=k_cache,
+        value_cache=v_cache,
+        block_table=block_table,
+        query_start_loc=query_start_loc,
+        seq_lens=seq_lens,
+        max_query_len=1,
+        k_scale=k_scale,
+        v_scale=v_scale,
+        sm_scale=sm_scale,
+    )
+
+    ref = torch.empty_like(query)
+    for s in range(num_seqs):
+        seq_len = int(seq_lens[s].item())
+        for h in range(num_q_heads):
+            kv_h = h // num_queries_per_kv
+            q = query[s, h].to(torch.float32)
+            k_seq = k_logical[s, :seq_len, kv_h].to(torch.float32)
+            v_seq = v_logical[s, :seq_len, kv_h].to(torch.float32)
+            scores = torch.matmul(k_seq, q) * sm_scale
+            probs = torch.softmax(scores, dim=0)
+            ref[s, h] = torch.matmul(probs, v_seq).to(dtype)
+
+    assert torch.isfinite(output).all()
+    tol = 2e-2 if dtype == torch.bfloat16 else 1e-2
+    torch.testing.assert_close(output, ref, atol=tol, rtol=tol)
