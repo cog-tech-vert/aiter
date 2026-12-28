@@ -207,3 +207,31 @@ def test_gemm_a16wfp4(
     torch_out = run_torch(x, w, w_scales, dtype).to(dtype)
 
     torch.testing.assert_close(torch_out, y)
+
+
+@pytest.mark.parametrize("M, N, K", [(16, 64, 192), (16, 64, 768)])
+@pytest.mark.parametrize("atomic_add", [True, False])
+def test_gemm_a16wfp4_uneven_k_oob_scales(M: int, N: int, K: int, atomic_add: bool):
+    """Verify EVEN_K=False masks OOB w_scales bytes that may hold 0xFF (e8m0 NaN)."""
+    if not arch_info.is_fp4_avail():
+        pytest.skip("MXFP4 not supported on this architecture")
+
+    torch.manual_seed(5)
+    dtype = torch.bfloat16
+    y_dtype = torch.float32 if atomic_add else dtype
+    x = torch.full((M, K), 1.5, dtype=dtype, device="cuda")
+    w_low = torch.randint(0, 16, (N, K // 2), dtype=torch.uint8, device="cuda")
+    w_high = torch.randint(0, 16, (N, K // 2), dtype=torch.uint8, device="cuda")
+    w = w_low | (w_high << 4)
+
+    k_scales = K // SCALE_GROUP_SIZE
+    scales_buf = torch.full((k_scales + 16, N), 0xFF, dtype=torch.uint8, device="cuda")
+    scales_buf[:k_scales, :] = torch.randint(
+        124, 128, (k_scales, N), dtype=torch.uint8, device="cuda"
+    )
+    w_scales = scales_buf[:k_scales, :].T
+
+    y = gemm_a16wfp4(x, w, w_scales, atomic_add=atomic_add, dtype=y_dtype).to(dtype)
+    torch_out = run_torch(x, w, w_scales, dtype).to(dtype)
+
+    torch.testing.assert_close(torch_out, y)
